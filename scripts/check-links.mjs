@@ -1,5 +1,6 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { ELEMENT_NODE, parse, walkSync } from 'ultrahtml';
 
 const outputDirectory = path.resolve('dist');
 const configuredBase = process.env.SITE_BASE ?? '/mr-blog';
@@ -8,7 +9,6 @@ const siteBase = `/${configuredBase.replace(/^\/+|\/+$/gu, '')}/`.replace(
   '/',
 );
 const testOrigin = 'https://link-check.local';
-const linkPattern = /\b(?:href|src)=(['"])(.*?)\1/giu;
 const ignoredProtocols = /^(?:data|javascript|mailto|tel):/iu;
 const failures = [];
 let checkedLinks = 0;
@@ -72,6 +72,19 @@ function hasFragment(html, fragment) {
   return new RegExp(`\\b(?:id|name)=["']${escapedFragment}["']`, 'u').test(html);
 }
 
+function linkedResources(html) {
+  const resources = [];
+  walkSync(parse(html), (node) => {
+    if (node.type !== ELEMENT_NODE) return;
+    for (const [name, value] of Object.entries(node.attributes)) {
+      if (/^(?:href|src)$/iu.test(name) && typeof value === 'string') {
+        resources.push(value.trim());
+      }
+    }
+  });
+  return resources;
+}
+
 function previewImages(html) {
   return [...html.matchAll(/<img\b[^>]*>/giu)]
     .map(([tag]) => tag)
@@ -104,8 +117,7 @@ for (const htmlFile of htmlFiles) {
     }
   }
 
-  for (const match of html.matchAll(linkPattern)) {
-    const value = match[2].trim();
+  for (const value of linkedResources(html)) {
 
     if (!value || value.startsWith('#') || ignoredProtocols.test(value)) continue;
 

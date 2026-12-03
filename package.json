@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist && npm run check:links",
-    "check:links": "node scripts/check-links.mjs",
+    "check:links": "node --test scripts/check-links.test.mjs && node scripts/check-links.mjs",
     "check:seo": "node scripts/check-seo.mjs",
     "lighthouse": "lhci autorun",
     "preview": "astro preview",
@@ -20,6 +20,7 @@
     "astro": "^7.4.12"
   },
   "devDependencies": {
+    "ultrahtml": "1.7.0",
     "@lhci/cli": "^0.16.1",
     "pagefind": "^1.6.0",
     "sharp": "^0.35.5"
