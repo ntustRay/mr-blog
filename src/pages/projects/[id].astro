@@ -91,11 +91,11 @@ const projectPage = {
     </div>
     <a class="pj-back" href={collectionUrl}>回到所有專案</a>
   </article>
-  <dialog class="pj-lightbox" aria-label={project.name + ' ' + project.imageLabel}>
+  <dialog class="mc-dialog pj-lightbox" aria-label={project.name + ' ' + project.imageLabel}>
     <div class="pj-lightbox-bar">
       <span>{project.name}</span>
-      <button class="pj-size" type="button" aria-pressed="false">原始尺寸</button>
-      <button class="pj-close" type="button" aria-label="關閉放大畫面" autofocus>✕</button>
+      <button class="mc-button pj-size" type="button" aria-pressed="false">原始尺寸</button>
+      <button class="mc-button pj-close" type="button" aria-label="關閉放大畫面" autofocus>✕</button>
     </div>
     <div class="pj-lightbox-frame">
       <img src={imageUrl} alt={project.alt} width={project.width} height={project.height} loading="lazy" decoding="async" />

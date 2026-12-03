@@ -39,7 +39,7 @@ const collection = {
       <h1>專案作品</h1>
       <div class="pj-filters" role="group" aria-label="篩選專案類型" hidden>
         {categories.map(category => (
-          <button type="button" data-filter={category} aria-pressed={category === '' ? 'true' : 'false'}>{category || '全部'}</button>
+          <button class="mc-button" type="button" data-filter={category} aria-pressed={category === '' ? 'true' : 'false'}>{category || '全部'}</button>
         ))}
       </div>
     </header>

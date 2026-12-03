@@ -31,7 +31,7 @@ const topicPaths: Record<string, string> = {
         <h1 id="posts-heading" lang="en">Latest posts</h1>
         <div class="coding-filters" role="group" aria-label="依文章類型篩選" hidden>
           {['全部', 'News', 'Guide', 'Review', 'Insight'].map((type, i) => (
-            <button type="button" data-filter={i ? type : ''} aria-pressed={i === 0}>{type}</button>
+            <button class="mc-button" type="button" data-filter={i ? type : ''} aria-pressed={i === 0}>{type}</button>
           ))}
         </div>
       </div>
@@ -61,7 +61,7 @@ const topicPaths: Record<string, string> = {
       </div>
       <div class="coding-feed-bottom">
         <span role="status" aria-live="polite">顯示 {firstPage.length} 篇</span>
-        <button type="button" aria-controls="post-feed" data-more={posts.length > pageSize} hidden>顯示更多</button>
+        <button class="mc-button" type="button" aria-controls="post-feed" data-more={posts.length > pageSize} hidden>顯示更多</button>
         <a href={base + 'archive/'}>瀏覽 Archive <span aria-hidden="true">→</span></a>
       </div>
     </section>
