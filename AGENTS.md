@@ -222,3 +222,7 @@ Before publishing an article, check the relevant items:
 - Obvious typos and formatting problems are fixed.
 - Run the relevant project build before treating code/configuration changes as complete.
 - Do not claim a verification passed unless it was actually run.
+
+## 架構與交接
+
+先讀[專案架構](agents/architecture/README.md)找出要改的資料流。看板從 [project.json](project.json) 讀取入口與驗證指令。程式流程變更後，以已啟用 RepoTrail 的 CodeGraph 執行 `codegraph sync`，核對 `.repotrail/workflow.json` 再一併提交。
