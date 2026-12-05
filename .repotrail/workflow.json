@@ -1,0 +1,290 @@
+{
+  "schema": "repotrail/workflow-v1",
+  "snapshotId": "fbde35a571f97a1725147abb6a7ff6314f9a2f1b31370bc830de8b29cb9f04db",
+  "partial": false,
+  "totals": {
+    "modules": 13,
+    "connections": 21,
+    "annotations": 1
+  },
+  "modules": [
+    {
+      "id": ".",
+      "label": "根目錄"
+    },
+    {
+      "id": ".github",
+      "label": ".github"
+    },
+    {
+      "id": "public",
+      "label": "public"
+    },
+    {
+      "id": "public/downloads/visual-regression-series/code/01-local",
+      "label": "visual-regression-tutorial"
+    },
+    {
+      "id": "public/downloads/visual-regression-series/code/03-cloud",
+      "label": "visual-regression-tutorial"
+    },
+    {
+      "id": "public/downloads/visual-regression-series/code/05-worker",
+      "label": "visual-regression-tutorial"
+    },
+    {
+      "id": "scripts",
+      "label": "scripts"
+    },
+    {
+      "id": "src",
+      "label": "src"
+    },
+    {
+      "id": "src/components",
+      "label": "src/components"
+    },
+    {
+      "id": "src/config",
+      "label": "src/config"
+    },
+    {
+      "id": "src/layouts",
+      "label": "src/layouts"
+    },
+    {
+      "id": "src/pages",
+      "label": "src/pages"
+    },
+    {
+      "id": "src/utils",
+      "label": "src/utils"
+    }
+  ],
+  "connections": [
+    {
+      "from": "src/pages",
+      "to": "src/utils",
+      "kind": "imports",
+      "count": 54,
+      "evidence": {
+        "path": "src/pages/archive/index.astro",
+        "line": 4
+      }
+    },
+    {
+      "from": "src/pages",
+      "to": "src/components",
+      "kind": "imports",
+      "count": 42,
+      "evidence": {
+        "path": "src/pages/categories/[category].astro",
+        "line": 3
+      }
+    },
+    {
+      "from": "src/pages",
+      "to": "src/layouts",
+      "kind": "imports",
+      "count": 30,
+      "evidence": {
+        "path": "src/pages/about.astro",
+        "line": 3
+      }
+    },
+    {
+      "from": "src/pages",
+      "to": "src/utils",
+      "kind": "calls",
+      "count": 29,
+      "evidence": {
+        "path": "src/pages/archive/index.astro",
+        "line": 39
+      }
+    },
+    {
+      "from": "src/pages",
+      "to": "src/config",
+      "kind": "imports",
+      "count": 22,
+      "evidence": {
+        "path": "src/pages/about.astro",
+        "line": 2
+      }
+    },
+    {
+      "from": "src/components",
+      "to": "src/utils",
+      "kind": "imports",
+      "count": 10,
+      "evidence": {
+        "path": "src/components/CategoryLink.astro",
+        "line": 2
+      }
+    },
+    {
+      "from": "src/utils",
+      "to": "src/config",
+      "kind": "imports",
+      "count": 8,
+      "evidence": {
+        "path": "src/utils/og.ts",
+        "line": 2
+      }
+    },
+    {
+      "from": "public",
+      "to": "public/downloads/visual-regression-series/code/01-local",
+      "kind": "imports",
+      "count": 7,
+      "evidence": {
+        "path": "public/downloads/visual-regression-series/patches/03-supabase/src/app/private/viewer.tsx",
+        "line": 3
+      }
+    },
+    {
+      "from": "src/components",
+      "to": "src/config",
+      "kind": "imports",
+      "count": 6,
+      "evidence": {
+        "path": "src/components/ArticleComments.astro",
+        "line": 2
+      }
+    },
+    {
+      "from": "src/components",
+      "to": "src/utils",
+      "kind": "calls",
+      "count": 6,
+      "evidence": {
+        "path": "src/components/CategoryLink.astro",
+        "line": 14
+      }
+    },
+    {
+      "from": "src/layouts",
+      "to": "src/components",
+      "kind": "imports",
+      "count": 6,
+      "evidence": {
+        "path": "src/layouts/BaseLayout.astro",
+        "line": 5
+      }
+    },
+    {
+      "from": "src/pages",
+      "to": "src/config",
+      "kind": "calls",
+      "count": 6,
+      "evidence": {
+        "path": "src/pages/categories/[category].astro",
+        "line": 19
+      }
+    },
+    {
+      "from": "src",
+      "to": "src/config",
+      "kind": "imports",
+      "count": 4,
+      "evidence": {
+        "path": "src/content.config.ts",
+        "line": 4
+      }
+    },
+    {
+      "from": "src/layouts",
+      "to": "src/config",
+      "kind": "imports",
+      "count": 4,
+      "evidence": {
+        "path": "src/layouts/BaseLayout.astro",
+        "line": 4
+      }
+    },
+    {
+      "from": "public",
+      "to": "public/downloads/visual-regression-series/code/01-local",
+      "kind": "calls",
+      "count": 3,
+      "evidence": {
+        "path": "public/downloads/visual-regression-series/patches/03-supabase/src/app/private/viewer.tsx",
+        "line": 28
+      }
+    },
+    {
+      "from": "scripts",
+      "to": "src/utils",
+      "kind": "imports",
+      "count": 3,
+      "evidence": {
+        "path": "scripts/sync-ga4-views.mjs",
+        "line": 3
+      }
+    },
+    {
+      "from": "scripts",
+      "to": "src/utils",
+      "kind": "calls",
+      "count": 2,
+      "evidence": {
+        "path": "scripts/sync-ga4-views.mjs",
+        "line": 8
+      }
+    },
+    {
+      "from": "src",
+      "to": "src/utils",
+      "kind": "imports",
+      "count": 2,
+      "evidence": {
+        "path": "src/content.config.ts",
+        "line": 6
+      }
+    },
+    {
+      "from": "public",
+      "to": "public/downloads/visual-regression-series/code/03-cloud",
+      "kind": "calls",
+      "count": 1,
+      "evidence": {
+        "path": "public/downloads/visual-regression-series/tools/access-check-page.tsx",
+        "line": 25
+      }
+    },
+    {
+      "from": "src",
+      "to": "src/config",
+      "kind": "calls",
+      "count": 1,
+      "evidence": {
+        "path": "src/content.config.ts",
+        "line": 21
+      }
+    },
+    {
+      "from": "src/utils",
+      "to": "src/config",
+      "kind": "calls",
+      "count": 1,
+      "evidence": {
+        "path": "src/utils/series.ts",
+        "line": 18
+      }
+    }
+  ],
+  "annotations": [
+    {
+      "from": "src/pages",
+      "to": "src/utils",
+      "label": "首頁動態清單與初始頁面共用 getHomeFeed",
+      "kind": "read",
+      "state": "current",
+      "reason": "verified",
+      "evidence": {
+        "path": "src/pages/home-feed.json.ts",
+        "line": 4
+      }
+    }
+  ]
+}
