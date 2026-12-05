@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "kind": "content-site",
+  "entrypoints": [
+    {
+      "path": "src/content.config.ts",
+      "purpose": "定義文章集合、分類與系列欄位的驗證"
+    },
+    {
+      "path": "src/utils/homeFeed.ts",
+      "purpose": "將已發佈文章與瀏覽量快照轉成首頁清單"
+    },
+    {
+      "path": "src/pages/posts/[id].astro",
+      "purpose": "建立文章路由、渲染正文及閱讀導覽"
+    },
+    {
+      "path": "astro.config.mjs",
+      "purpose": "配置 Pages 基底路徑、遷移轉址及 sitemap"
+    },
+    {
+      "path": "agents/architecture/README.md",
+      "purpose": "專案架構、主要流程與修改入口"
+    }
+  ],
+  "commands": {
+    "taxonomy": "npm run check:taxonomy",
+    "build": "npm run build",
+    "seo": "npm run check:seo"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "publishWorkflow": true,
+  "annotations": [
+    {
+      "from": "src/pages",
+      "to": "src/utils",
+      "kind": "read",
+      "label": "首頁動態清單與初始頁面共用 getHomeFeed",
+      "evidence": {
+        "path": "src/pages/home-feed.json.ts",
+        "fragment": "return Response.json(await getHomeFeed());"
+      }
+    }
+  ]
+}
