@@ -38,6 +38,24 @@ export const seriesDefinitions = [
   { id: 'pair-practice', title: 'Pair Practice', description: '用 Bun 和 WebSocket 從零做雙人房間，驗證晚加入、房間廣播及測資隔離。', total: 3 },
   { id: 'markdown-reader', title: 'Ray Markdown Reader', description: '串起 Markdown 的選檔、編輯、預覽與存檔，處理切換檔案和寫入失敗時的未儲存內容。', total: 3 },
   { id: 'tech-stack-comparisons', title: 'Tech Stack & Tool Comparisons', description: '34 篇工具選型：Framework、Frontend、Data、Quality、Deployment 與 AI Agents。', total: 34, intro: '從實際工程問題出發，比較選擇、GitHub Stars、Pros、Cons、Trade-offs 與驗收。Stars 僅為查詢日期的公開 Repository 快照，不代表效能或成熟度；不公開私人專案內容。' },
+  {
+    id: 'github-actions',
+    title: 'GitHub Actions 實戰：從第一支 Workflow 到自動發版',
+    description: '用 Bun 和 TypeScript 做一個 Repo Watch 小站，逐步接上 PR 檢查、GitHub Pages、排程抓資料與 npm Trusted Publishing。',
+    total: 8,
+    intro: '每章接著上一個 commit 做。先看成品，中間逐章實作，尾篇附可搬到自己 repo 的 Workflow。',
+    chapters: ["專案介紹","第一支 Workflow","PR 的 CI","排錯與 Artifact","部署 Pages","排程抓 API","npm 發版","總結與範本"],
+    previewImage: {
+      src: 'images/github-actions-series.webp',
+      width: 1100,
+      height: 580,
+      alt: 'Repo Watch 教學應用程式顯示 Stars、Forks 與 JSON 來源',
+      caption: '本機預覽使用固定測資，部署篇會核對 GitHub Pages 網址。',
+    },
+    resources: [
+      { label: '下載八章實作附件（ZIP）', href: 'downloads/github-actions-lab.zip' },
+    ],
+  },
 ] as const;
 
 export type SeriesId = (typeof seriesDefinitions)[number]['id'];
