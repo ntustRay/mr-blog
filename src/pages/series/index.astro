@@ -1,14 +1,14 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getSeriesDefinition } from '../../config/series';
+import { getSeriesDefinition, seriesDefinitions } from '../../config/series';
 import projects from '../../data/projects.json';
 import { getSeriesPosts } from '../../utils/series';
 import { getSeriesPreview } from '../../utils/series-preview';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const posts = await getCollection('blog', ({ data }) => !data.draft);
-const series = projects.map((project) => {
+const projectSeries = projects.map((project) => {
   const definition = getSeriesDefinition(project.seriesId);
   const parts = getSeriesPosts(project.seriesId, posts);
   if (!definition || parts.length === 0) {
@@ -16,13 +16,23 @@ const series = projects.map((project) => {
   }
   return { ...definition, title: project.name, parts: parts.length, preview: getSeriesPreview(definition, base, project) };
 });
+
+const standaloneSeries = seriesDefinitions
+  .filter((definition) => 'previewImage' in definition && !projectSeries.some((item) => item.id === definition.id))
+  .map((definition) => ({
+    ...definition,
+    parts: getSeriesPosts(definition.id, posts).length,
+    preview: getSeriesPreview(definition, base),
+  }))
+  .filter((item) => item.parts > 0);
+const series = [...standaloneSeries, ...projectSeries];
 ---
 
 <BaseLayout title="Series" description="從程式碼到部署，跟著實作建立能運作的專案。">
   <section class="page-header">
     <p class="eyebrow">SERIES</p>
     <h1>Series</h1>
-    <p>選一個想自己做的專案。從第一篇看架構，跟著中間的教學動手寫，最後核對完成的功能和工程取捨。</p>
+    <p>選一個想動手做的系列。從第一篇看架構，跟著中間的教學實作，最後核對完成的功能和工程取捨。</p>
   </section>
   <div class="series-grid">
     {series.map((item, index) => (
