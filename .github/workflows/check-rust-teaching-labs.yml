@@ -1,154 +1,86 @@
-name: Check Rust teaching labs
+name: Check course exercises and capture CPU profiles
 on:
   push:
     branches: [verify/rust-course-labs-20261207]
 permissions:
   contents: read
-env:
-  CARGO_TERM_COLOR: never
 jobs:
-  data:
-    runs-on: ubuntu-latest
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: examples/rust-data
     steps:
       - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: flamegraph
       - run: |
-          cargo test --all-targets
+          sudo apt-get update -qq
+          sudo apt-get install -y linux-tools-generic
+          perf_bin=$(find /usr/lib/linux-tools -type f -name perf | sort -V | tail -1)
+          test -x "$perf_bin"
           cargo build --release
-          cargo run --quiet --example import_log -- fixtures/events.log > imported.csv
-          test "$(target/release/log-count reuse imported.csv)" = 'rows=4 errors=2'
-          python3 generate.py 100000 big.csv
-          RAYON_NUM_THREADS=4 python3 measure.py big.csv
+          python3 generate.py 1000000 profile.csv
+          PERF="$perf_bin" cargo flamegraph --root --no-inline -o batch.svg --bin log-count -- batch profile.csv
+          PERF="$perf_bin" cargo flamegraph --root --no-inline -o reuse.svg --bin log-count -- reuse profile.csv
+          /usr/bin/time -v target/release/log-count batch profile.csv
+          /usr/bin/time -v target/release/log-count reuse profile.csv
+          mkdir -p /tmp/cpu
+          cp batch.svg reuse.svg /tmp/cpu/
       - uses: actions/upload-artifact@v4
         with:
-          name: rust-data-lock
-          path: examples/rust-data/Cargo.lock
-  web:
+          name: course-cpu-profiles
+          path: /tmp/cpu/
+  http-and-rust-exercises:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test HTTP and database
+      - name: Check live HTTP examples and restart the server
         working-directory: examples/rust-web/server
         run: |
-          cargo test --all-targets
-          cargo build --bins --examples
-      - run: rustup target add wasm32-unknown-unknown
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: trunk
-      - name: Compile both Leptos stages
-        working-directory: examples/rust-web/client
+          cargo build --examples --bins
+          wait_api() {
+            for i in {1..50}; do curl -fsS "$1" >/dev/null && return; sleep 0.3; done; return 1
+          }
+          target/debug/examples/hello &
+          pid=$!
+          wait_api http://127.0.0.1:3000/health
+          test "$(curl -s localhost:3000/health)" = ready
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/hello)" = 404
+          kill "$pid"; wait "$pid" || true
+          target/debug/examples/echo &
+          pid=$!
+          for i in {1..40}; do curl -s localhost:3000/echo >/dev/null && break; sleep 0.2; done
+          for sample in '200|{"title":"看 Rust"}' '400|{"title":" "}' '422|{"name":"x"}'; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/echo -H 'Content-Type: application/json' -d "${sample#*|}")" = "${sample%%|*}"
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/echo -d '{"title":"A"}')" = 415
+          kill "$pid"; wait "$pid" || true
+          target/debug/notebook-api &
+          pid=$!
+          wait_api http://127.0.0.1:3000/api/notes
+          curl -fsS localhost:3000/api/notes -H 'Content-Type: application/json' -d '{"title":" 重開驗收 "}'
+          kill "$pid"; wait "$pid" || true
+          target/debug/notebook-api &
+          pid=$!
+          wait_api http://127.0.0.1:3000/api/notes
+          test "$(curl -s localhost:3000/api/notes)" = '[{"id":1,"title":"重開驗收"}]'
+          kill "$pid"
+      - name: Check beginner exercises and negative cases
         run: |
-          cp src/main.rs /tmp/notebook-client.rs
-          cp stages/form.rs src/main.rs
-          trunk build
-          cp /tmp/notebook-client.rs src/main.rs
-          trunk build
-      - name: Exercise form, persistence and error recovery
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
-          pip install playwright pillow
-          python -m playwright install chromium
-          cd examples/rust-web/server
-          target/debug/notebook-api > /tmp/notebook.log 2>&1 &
-          cd ../client
-          trunk serve > /tmp/trunk.log 2>&1 &
-          cd ../../..
-          for i in {1..60}; do curl -fsS http://127.0.0.1:8080/api/notes && break; sleep 1; done
-          mkdir -p /tmp/course-images
-          python - <<'PY'
-          from playwright.sync_api import sync_playwright, expect
-          from PIL import Image
-          with sync_playwright() as p:
-              b=p.chromium.launch()
-              page=b.new_page(viewport={"width":1000,"height":480})
-              page.goto('http://127.0.0.1:8080')
-              expect(page.get_by_role('status')).to_have_text('已更新')
-              page.get_by_role('textbox').fill('看 Rust')
-              page.get_by_role('button',name='新增').click()
-              expect(page.get_by_role('listitem')).to_have_text('看 Rust')
-              page.reload()
-              expect(page.get_by_role('listitem')).to_have_text('看 Rust')
-              page.screenshot(path='/tmp/web.png')
-              Image.open('/tmp/web.png').convert('RGB').save('/tmp/course-images/web.webp')
-              page.get_by_role('textbox').fill('  ')
-              page.get_by_role('button',name='新增').click()
-              expect(page.get_by_role('status')).to_contain_text('400')
-              expect(page.get_by_role('listitem')).to_have_count(1)
-              page.screenshot(path='/tmp/error.png')
-              Image.open('/tmp/error.png').convert('RGB').save('/tmp/course-images/web-error.webp')
-              b.close()
-          PY
-      - run: cp examples/rust-web/server/Cargo.lock /tmp/course-images/server.lock && cp examples/rust-web/client/Cargo.lock /tmp/course-images/client.lock
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rust-web-screen
-          path: /tmp/course-images
-  desktop:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Prepare Linux desktop libraries
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev fonts-noto-cjk openbox libxkbcommon-dev libgl1-mesa-dri xvfb xdotool imagemagick tesseract-ocr
-      - name: Compile and test both desktop interfaces
-        run: |
-          cargo test --manifest-path examples/rust-desktop/core/Cargo.toml --all-targets
-          cargo run --manifest-path examples/rust-desktop/core/Cargo.toml --example channel
-          cargo build --manifest-path examples/rust-desktop/native/Cargo.toml --bins --examples
-          cd examples/rust-desktop/shell
-          npm install
-          npm run tauri build -- --debug --no-bundle
-      - name: Open both Linux windows
-        timeout-minutes: 4
-        run: |
-          mkdir -p /tmp/course-images
-          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1
-          Xvfb :99 -screen 0 1200x800x24 &
-          sleep 2
-          openbox > /tmp/openbox.log 2>&1 &
-          sleep 1
-          examples/rust-desktop/native/target/debug/examples/button > /tmp/egui-button.log 2>&1 &
-          button_app=$!
-          button_win=$(timeout 30 xdotool search --onlyvisible --sync --name "^Counter$" | head -1)
-          sleep 1
-          xdotool windowactivate --sync "$button_win" mousemove --window "$button_win" 25 16 click --repeat 3 1
-          sleep 1
-          timeout 15 import -window "$button_win" /tmp/course-images/button.webp
-          kill -9 "$button_app" || true
-          sleep 1
-          examples/rust-desktop/native/target/debug/queue-native &
-          app=$!
-          win=$(timeout 35 xdotool search --onlyvisible --sync --name '^Queue Inspector$' | head -1)
-          sleep 2
-          timeout 15 import -window "$win" /tmp/course-images/egui.webp
-          kill -9 "$app" || true
-          sleep 1
-          examples/rust-desktop/shell/src-tauri/target/debug/queue-shell &
-          app=$!
-          win=$(timeout 35 xdotool search --onlyvisible --sync --name '^Queue Inspector$' | head -1)
-          sleep 3
-          xdotool windowactivate --sync "$win" key Tab Tab Return
-          sleep 2
-          timeout 15 import -window "$win" /tmp/course-images/tauri.webp
-          convert /tmp/course-images/tauri.webp -resize 200% /tmp/tauri.png
-          tesseract /tmp/tauri.png stdout
-          kill "$app"
-      - if: always()
-        run: |
-          mkdir -p /tmp/course-images
-          cp examples/rust-desktop/core/Cargo.lock /tmp/course-images/core.lock
-          cp examples/rust-desktop/native/Cargo.lock /tmp/course-images/native.lock
-          cp examples/rust-desktop/shell/src-tauri/Cargo.lock /tmp/course-images/shell.lock
-          cp examples/rust-desktop/shell/package-lock.json /tmp/course-images/package-lock.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: rust-desktop-screens
-          path: /tmp/course-images
+          cd examples/rust-desktop/core
+          test "$(cargo run --quiet --example first)" = "$(printf 'open\ndone\nopen')"
+          test "$(cargo run --quiet --example channel)" = 'Result: Ok(2)'
+          cargo test
+          cd ../../rust-data
+          test "$(cargo run --quiet --example first)" = errors=2
+          printf 'level,message\nDEBUG,first\nERROR,extra,column\n' > two-errors.csv
+          if cargo run --quiet -- stream two-errors.csv 2>stream.err; then exit 1; fi
+          grep 'unknown level' stream.err
+          if cargo run --quiet -- batch two-errors.csv 2>batch.err; then exit 1; fi
+          grep 'fields' batch.err
+          printf 'INFO\tready\nERROR no tab\n' > broken.log
+          if cargo run --quiet --example import_log -- broken.log 2>log.err; then exit 1; fi
+          grep 'line 2 needs a tab' log.err
