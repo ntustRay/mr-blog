@@ -1,0 +1,6 @@
+level,message
+INFO,ready
+ERROR,"disk, full"
+WARN,"line one
+line two"
+ERROR,timeout
