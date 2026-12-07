@@ -21,6 +21,10 @@ jobs:
           test "$(target/release/log-count reuse imported.csv)" = 'rows=4 errors=2'
           python3 generate.py 100000 big.csv
           RAYON_NUM_THREADS=4 python3 measure.py big.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-data-lock
+          path: examples/rust-data/Cargo.lock
   web:
     runs-on: ubuntu-latest
     steps:
@@ -44,6 +48,7 @@ jobs:
           trunk build
       - name: Exercise form, persistence and error recovery
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
           pip install playwright pillow
           python -m playwright install chromium
           cd examples/rust-web/server
@@ -72,8 +77,11 @@ jobs:
               page.get_by_role('button',name='新增').click()
               expect(page.get_by_role('status')).to_contain_text('400')
               expect(page.get_by_role('listitem')).to_have_count(1)
+              page.screenshot(path='/tmp/error.png')
+              Image.open('/tmp/error.png').convert('RGB').save('/tmp/course-images/web-error.webp')
               b.close()
           PY
+      - run: cp examples/rust-web/server/Cargo.lock /tmp/course-images/server.lock && cp examples/rust-web/client/Cargo.lock /tmp/course-images/client.lock
       - uses: actions/upload-artifact@v4
         with:
           name: rust-web-screen
@@ -88,7 +96,7 @@ jobs:
       - name: Prepare Linux desktop libraries
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxkbcommon-dev libgl1-mesa-dri xvfb xdotool imagemagick tesseract-ocr
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev fonts-noto-cjk openbox libxkbcommon-dev libgl1-mesa-dri xvfb xdotool imagemagick tesseract-ocr
       - name: Compile and test both desktop interfaces
         run: |
           cargo test --manifest-path examples/rust-desktop/core/Cargo.toml --all-targets
@@ -98,29 +106,49 @@ jobs:
           npm install
           npm run tauri build -- --debug --no-bundle
       - name: Open both Linux windows
+        timeout-minutes: 4
         run: |
           mkdir -p /tmp/course-images
           export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1
           Xvfb :99 -screen 0 1200x800x24 &
           sleep 2
+          openbox > /tmp/openbox.log 2>&1 &
+          sleep 1
+          examples/rust-desktop/native/target/debug/examples/button > /tmp/egui-button.log 2>&1 &
+          button_app=$!
+          button_win=$(timeout 30 xdotool search --onlyvisible --sync --name "^Counter$" | head -1)
+          sleep 1
+          xdotool windowactivate --sync "$button_win" mousemove --window "$button_win" 25 16 click --repeat 3 1
+          sleep 1
+          timeout 15 import -window "$button_win" /tmp/course-images/button.webp
+          kill -9 "$button_app" || true
+          sleep 1
           examples/rust-desktop/native/target/debug/queue-native &
           app=$!
           win=$(timeout 35 xdotool search --onlyvisible --sync --name '^Queue Inspector$' | head -1)
           sleep 2
-          import -window "$win" /tmp/course-images/egui.webp
-          kill "$app"
-          wait "$app" || true
+          timeout 15 import -window "$win" /tmp/course-images/egui.webp
+          kill -9 "$app" || true
+          sleep 1
           examples/rust-desktop/shell/src-tauri/target/debug/queue-shell &
           app=$!
           win=$(timeout 35 xdotool search --onlyvisible --sync --name '^Queue Inspector$' | head -1)
           sleep 3
-          xdotool windowfocus "$win" key Tab Tab Return
+          xdotool windowactivate --sync "$win" key Tab Tab Return
           sleep 2
-          import -window "$win" /tmp/course-images/tauri.webp
+          timeout 15 import -window "$win" /tmp/course-images/tauri.webp
           convert /tmp/course-images/tauri.webp -resize 200% /tmp/tauri.png
           tesseract /tmp/tauri.png stdout
           kill "$app"
+      - if: always()
+        run: |
+          mkdir -p /tmp/course-images
+          cp examples/rust-desktop/core/Cargo.lock /tmp/course-images/core.lock
+          cp examples/rust-desktop/native/Cargo.lock /tmp/course-images/native.lock
+          cp examples/rust-desktop/shell/src-tauri/Cargo.lock /tmp/course-images/shell.lock
+          cp examples/rust-desktop/shell/package-lock.json /tmp/course-images/package-lock.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: rust-desktop-screens
           path: /tmp/course-images
