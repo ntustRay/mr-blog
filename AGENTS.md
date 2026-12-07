@@ -193,12 +193,10 @@ draft:
 
 ## Drafting and Publishing
 
-Writing an article and publishing an article are separate actions.
+完成 MR Coding 系列的指令（例如「把系列寫完」）包含發布。完成驗證後，提交到 `ntustRay/mr-blog` 的預設分支，確認 GitHub Pages 部署與系列連結，再把公開網址交給作者。
 
-Requests such as 「幫我寫一篇」, 「整理成文章」, or 「把這些筆記變成文章」 do not automatically authorize publishing.
-
-- The agent may create or prepare a draft.
-- Publishing requires explicit intent such as 「發布」, `publish`, 「上線」, `commit push`, or another equally clear instruction.
+- 作者指定「先討論」、「只要草稿」、「先預覽」、「放 workspace 就好」或其他交付範圍時，以當次指定為準。
+- 單篇文章的撰寫或整理請求可先準備草稿。收到「發布」、`publish`、「上線」、`commit push` 或同等明確指示時，再發布。
 - TODOs and unfinished sections are allowed in drafts, but they must be clearly marked.
 - When the user says 「先討論」, discuss the direction, central claim, evidence, and unresolved choices without editing repository files or producing a complete article.
 - Authorization to update repository instructions or prepare a project guide applies to those documents; it does not authorize publishing articles, rewriting existing posts, or changing the site UI.

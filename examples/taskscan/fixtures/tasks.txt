@@ -1,0 +1,3 @@
+open|補上測試
+done|整理筆記
+open|驗證 CLI

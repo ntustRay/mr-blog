@@ -56,6 +56,25 @@ export const seriesDefinitions = [
       { label: '下載八章實作附件（ZIP）', href: 'downloads/github-actions-lab.zip' },
     ],
   },
+  {
+    id: 'rust-fundamentals',
+    title: 'Rust 深入淺出',
+    description: '用 Rust 從零做出 taskscan。讀取中文待辦、追出錯誤行號、篩選狀態，最後透過測試驗證 CLI。',
+    total: 13,
+    intro: '從 Cargo 開始，用同一份待辦資料練習 ownership、borrowing、lifetime、錯誤處理與 iterator，最後組成一支可執行的 CLI。',
+    chapters: ['系列介紹', 'Cargo', '型別與控制流程', 'String 與 UTF-8', 'Ownership', 'Borrowing', 'Lifetime', '資料模型', '錯誤處理', 'Traits', 'Iterator', '模組、CLI 與測試', '總結與延伸練習'],
+    previewImage: {
+      src: 'images/rust-fundamentals.webp',
+      width: 1200,
+      height: 660,
+      alt: 'taskscan 篩選後列出兩筆 open 待辦，底部統計全檔三筆',
+      caption: '終端輸出示意。篩選影響列出的資料，摘要仍統計全檔。',
+    },
+    resources: [
+      { label: '下載 taskscan 範例與測資（ZIP）', href: 'downloads/rust-taskscan.zip' },
+      { label: 'GitHub 原始碼', href: 'https://github.com/ntustRay/mr-blog/tree/main/examples/taskscan' },
+    ],
+  },
 ] as const;
 
 export type SeriesId = (typeof seriesDefinitions)[number]['id'];
