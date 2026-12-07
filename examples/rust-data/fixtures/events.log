@@ -1,0 +1,4 @@
+INFO	ready
+ERROR	disk, full
+WARN	idle
+ERROR	timeout
