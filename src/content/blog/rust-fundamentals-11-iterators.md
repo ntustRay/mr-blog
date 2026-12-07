@@ -1,6 +1,6 @@
 ---
-title: "[Guide] Rust 深入淺出｜用 Iterator 篩選、轉換和統計"
-description: "借用同一個 Vec 來顯示篩選結果與計算全檔統計，理解 filter、map 和 collect 在何時運算。"
+title: "[Guide] Rust 深入淺出｜從 for 迴圈走到 filter，一筆一筆追篩選結果"
+description: "先用 for 印出未完成待辦，再把判斷搬進 closure，對照 filter、map 和 count 各自會留下什麼。"
 pubDate: 2026-12-07
 category: "Programming & Algorithms"
 series: rust-fundamentals
@@ -8,66 +8,82 @@ seriesOrder: 11
 tags: ["Rust","Iterators"]
 draft: false
 references:
-  - title: "The Rust Book｜Processing Items with Iterators"
+  - title: "Processing a Series of Items with Iterators"
     url: "https://doc.rust-lang.org/book/ch13-02-iterators.html"
-  - title: "標準函式庫｜read_to_string"
-    url: "https://doc.rust-lang.org/std/fs/fn.read_to_string.html"
 ---
 
-`taskscan tasks.txt open` 要只列出 `open` 的資料列，摘要仍統計全檔。原始集合要用兩次，先用 `.iter()` 借用它，就可以分開處理畫面和統計。
+現在要從三行待辦裡只印 `open`。先用熟悉的 `for` 和 `if` 寫一次，確認要留下哪兩行，再把同一個判斷移到 `filter`。
 
-## 1. 從同一批資料做兩次走訪
+## 1. 用 for 看每一行怎麼走
 
-把以下程式貼到 `src/main.rs`，再執行 `cargo run --offline`。這裡先用 tuple 縮短範例，成品會以 `Task` 表達同一筆資料。
-
-```rust title="src/main.rs"
+```rust
 fn main() {
-    let tasks = vec![
-        ("open", "補上測試"),
-        ("done", "整理筆記"),
-        ("open", "驗證 CLI"),
-    ];
-
-    let titles = tasks
-        .iter()
-        .filter(|task| task.0 == "open")
-        .map(|task| task.1);
-
-    for title in titles {
-        println!("open | {title}");
+    let input = "open|補測試\ndone|寫筆記\nopen|驗證 CLI";
+    for line in input.lines() {
+        if line.starts_with("open|") {
+            println!("{line}");
+        }
     }
-
-    let total = tasks.len();
-    let open = tasks.iter().filter(|task| task.0 == "open").count();
-    println!("Total: {total}, open: {open}, done: {}", total - open);
-
-    let done_titles: Vec<&str> = tasks
-        .iter()
-        .filter(|task| task.0 == "done")
-        .map(|task| task.1)
-        .collect();
-    assert_eq!(done_titles, ["整理筆記"]);
 }
 ```
 
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20input%20%3D%20%22open%7C%E8%A3%9C%E6%B8%AC%E8%A9%A6%5Cndone%7C%E5%AF%AB%E7%AD%86%E8%A8%98%5Cnopen%7C%E9%A9%97%E8%AD%89%20CLI%22%3B%0A%20%20%20%20for%20line%20in%20input.lines%28%29%20%7B%0A%20%20%20%20%20%20%20%20if%20line.starts_with%28%22open%7C%22%29%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20println%21%28%22%7Bline%7D%22%29%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%7D%0A)
+
 ```text
-open | 補上測試
-open | 驗證 CLI
-Total: 3, open: 2, done: 1
+open|補測試
+open|驗證 CLI
 ```
 
-`filter` 決定一筆是否通過，`map` 決定下一層收到什麼值。兩個 adapter 都是 lazy。第一條 chain 等 `for` 來拉資料，第二條由 `count()` 走到結尾，第三條則用 `collect()` 把結果放進 `Vec`。逐筆印出時，可以在 `for` 內即時處理。 [The Rust Book｜Iterators](https://doc.rust-lang.org/book/ch13-02-iterators.html)
+`\n` 寫在字串裡代表換行。`input.lines()` 讓 `for` 逐行取得文字。`starts_with("open|")` 回答「這一行是不是從指定前綴開始」，其結果是 `bool`。這裡先假設資料已經通過上一章的格式檢查。
 
-## 2. 交出 ownership 前先看資料還要不要用
+## 2. 把那個 if 條件交給 filter
 
-| 寫法 | 產生的 item | 對 `Vec<T>` 的影響 |
-| --- | --- | --- |
-| `tasks.iter()` | `&T` | 共享借用，之後可以再用 `tasks` |
-| `tasks.iter_mut()` | `&mut T` | 獨佔借用，可以逐筆修改 |
-| `tasks.into_iter()` | `T` | 消耗 `Vec`，把元素交給下游 |
+```rust
+fn main() {
+    let input = "open|補測試\ndone|寫筆記\nopen|驗證 CLI";
+    let selected = input.lines().filter(|line| line.starts_with("open|"));
 
-把第一條 chain 的 `.iter()` 換成 `.into_iter()`。跑 `cargo check --offline`，在 `tasks.len()` 的位置會看見 `E0382`。改回 `.iter()`，兩次走訪就都能讀取原資料。
+    for line in selected {
+        println!("{line}");
+    }
+    println!("全部 {} 筆", input.lines().count());
+}
+```
 
-Iterator 的 lazy 說明 chain 何時做運算。成品先用 `read_to_string` 讀完整個檔案，再建立 `Vec<Task>`，因此要讓完整輸入留在記憶體。這樣能在印出資料列之前先驗證完每一行。
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20input%20%3D%20%22open%7C%E8%A3%9C%E6%B8%AC%E8%A9%A6%5Cndone%7C%E5%AF%AB%E7%AD%86%E8%A8%98%5Cnopen%7C%E9%A9%97%E8%AD%89%20CLI%22%3B%0A%20%20%20%20let%20selected%20%3D%20input.lines%28%29.filter%28%7Cline%7C%20line.starts_with%28%22open%7C%22%29%29%3B%0A%0A%20%20%20%20for%20line%20in%20selected%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7Bline%7D%22%29%3B%0A%20%20%20%20%7D%0A%20%20%20%20println%21%28%22%E5%85%A8%E9%83%A8%20%7B%7D%20%E7%AD%86%22%2C%20input.lines%28%29.count%28%29%29%3B%0A%7D%0A)
 
-[上一篇 · 從 Display 到 Trait Bound](../rust-fundamentals-10-traits/) · [系列目錄](../../series/rust-fundamentals/) · [下一篇 · 用模組和測試交付 CLI](../rust-fundamentals-12-modules-testing-cli/)
+```text
+open|補測試
+open|驗證 CLI
+全部 3 筆
+```
+
+`|line| line.starts_with("open|")` 是一個小函式，Rust 稱為 **closure**。前面兩條直線夾住參數名 `line`，右邊的 expression 算出這筆要不要留下。這裡同一個符號有兩個位置：引號外的 `|line|` 屬於 Rust 語法，引號內的 `"open|"` 是要尋找的文字。
+
+`filter` 記下篩選規則，等 `for` 取下一筆時才一行行檢查，這稱為 lazy evaluation。`for` 會用掉這一次的 iterator。要統計原始資料時再呼叫一次 `input.lines()`，就會從頭走訪，連 `done` 那筆也算進去。
+
+## 3. 把通過的資料換成另一個值
+
+```rust
+fn main() {
+    let input = "open|補測試\ndone|寫筆記\nopen|驗證 CLI";
+    let titles = input.lines()
+        .filter(|line| line.starts_with("open|"))
+        .map(|line| line.trim_start_matches("open|"));
+
+    for title in titles {
+        println!("{title}");
+    }
+}
+```
+
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20input%20%3D%20%22open%7C%E8%A3%9C%E6%B8%AC%E8%A9%A6%5Cndone%7C%E5%AF%AB%E7%AD%86%E8%A8%98%5Cnopen%7C%E9%A9%97%E8%AD%89%20CLI%22%3B%0A%20%20%20%20let%20titles%20%3D%20input.lines%28%29%0A%20%20%20%20%20%20%20%20.filter%28%7Cline%7C%20line.starts_with%28%22open%7C%22%29%29%0A%20%20%20%20%20%20%20%20.map%28%7Cline%7C%20line.trim_start_matches%28%22open%7C%22%29%29%3B%0A%0A%20%20%20%20for%20title%20in%20titles%20%7B%0A%20%20%20%20%20%20%20%20println%21%28%22%7Btitle%7D%22%29%3B%0A%20%20%20%20%7D%0A%7D%0A)
+
+```text
+補測試
+驗證 CLI
+```
+
+`filter` 決定「留哪一筆」，`map` 決定「下游收到什麼」。在這組測資裡，`trim_start_matches` 移去開頭的狀態，產生標題。這個方法會反覆移除開頭吻合的文字；若標題本身也以 `open|` 開頭，應只移除一次。把 `.map(...)` 改成 `.map(|line| line.strip_prefix("open|").unwrap_or(line))`，再將第一筆改成 `"open|open|補測試"`。現在第一行應保留 `open|補測試`。`strip_prefix` 只取掉一次，`unwrap_or(line)` 表示若沒有該前綴就取原本那行。
+
+[系列目錄](../../series/rust-fundamentals/) · [下一篇 · 把 main.rs 拆成兩個入口，寫下第一個測試](../rust-fundamentals-12-modules-testing-cli/)

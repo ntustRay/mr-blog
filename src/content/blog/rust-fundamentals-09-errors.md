@@ -1,6 +1,6 @@
 ---
-title: "[Guide] Rust 深入淺出｜用 Result 和 ? 把壞資料的行號留下來"
-description: "一步步把 Option 轉成有行號的 Result，讓 CLI 一次指出檔案哪裡寫錯。"
+title: "[Guide] Rust 深入淺出｜從 open|補測試 取出標題，失敗時用 Result 說原因"
+description: "用 split_once 拆一行文字，從 Some、None 改成 Ok、Err，再把親手寫過的錯誤傳遞縮成問號。"
 pubDate: 2026-12-07
 category: "Programming & Algorithms"
 series: rust-fundamentals
@@ -8,75 +8,96 @@ seriesOrder: 9
 tags: ["Rust","Error Handling","CLI"]
 draft: false
 references:
-  - title: "The Rust Book｜Recoverable Errors with Result"
+  - title: "Recoverable Errors with Result"
     url: "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html"
-  - title: "標準函式庫｜Result"
-    url: "https://doc.rust-lang.org/std/result/"
 ---
 
-`later|整理筆記` 的問題要能回到檔案裡的位置。`Option::None` 只記錄「沒有對應狀態」，所以 parser 要在還知道行號的地方建立 `Err`。
+檔案裡有一行 `open|補測試`，你只想取出右邊的標題。如果使用者漏打中間那一條直線，函式要能講出原因。先看切文字那一步實際回傳什麼。
 
-## 1. 先保留原始行號
+## 1. 拆開 Some 裡的兩個值
 
-以下是成品 parser 的縮小版。先用 `&str` 回傳已驗證的欄位，專心看錯誤怎麼傳出去。把程式貼到 `src/main.rs`，執行 `cargo run --offline`。
-
-```rust title="src/main.rs"
-#[derive(Debug)]
-struct ParseError {
-    line: usize,
-    reason: &'static str,
+```rust
+fn main() {
+    let line = "open|補測試";
+    match line.split_once('|') {
+        Some((status, title)) => println!("{status} → {title}"),
+        None => println!("少了分隔符號"),
+    }
 }
+```
 
-fn parse_line(line: &str, number: usize) -> Result<(&str, &str), ParseError> {
-    let error = |reason| ParseError { line: number, reason };
-    let (status, title) = line
-        .split_once('|')
-        .ok_or_else(|| error("missing separator"))?;
-    let status = status.trim();
-    if !matches!(status, "open" | "done") {
-        return Err(error("unknown status"));
-    }
-    let title = title.trim();
-    if title.is_empty() {
-        return Err(error("empty title"));
-    }
-    Ok((status, title))
-}
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20main%28%29%20%7B%0A%20%20%20%20let%20line%20%3D%20%22open%7C%E8%A3%9C%E6%B8%AC%E8%A9%A6%22%3B%0A%20%20%20%20match%20line.split_once%28%27%7C%27%29%20%7B%0A%20%20%20%20%20%20%20%20Some%28%28status%2C%20title%29%29%20%3D%3E%20println%21%28%22%7Bstatus%7D%20%E2%86%92%20%7Btitle%7D%22%29%2C%0A%20%20%20%20%20%20%20%20None%20%3D%3E%20println%21%28%22%E5%B0%91%E4%BA%86%E5%88%86%E9%9A%94%E7%AC%A6%E8%99%9F%22%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
 
-fn validate(input: &str) -> Result<usize, ParseError> {
-    let mut count = 0;
-    for (index, line) in input.lines().enumerate() {
-        if line.trim().is_empty() {
-            continue;
-        }
-        parse_line(line, index + 1)?;
-        count += 1;
+```text
+open → 補測試
+```
+
+`'|'` 用單引號寫一個字元。`split_once` 找到第一個分隔符後，回傳 `Some(("open", "補測試"))`。內層圓括號把兩個值組成一對，Rust 稱為 **tuple**。`Some((status, title))` 看起來有兩層括號，因為要先打開 `Some`，再把裡面那一對拆出來。把 `line` 改成 `"open補測試"`，就會走到 `None`。
+
+## 2. 讓呼叫者決定怎麼顯示錯誤
+
+```rust
+fn title_of(line: &str) -> Result<&str, &str> {
+    match line.split_once('|') {
+        Some((_, title)) => Ok(title.trim()),
+        None => Err("少了分隔符號"),
     }
-    Ok(count)
 }
 
 fn main() {
-    match validate("open|補上測試\n\nlater|整理筆記") {
-        Ok(count) => println!("valid tasks: {count}"),
-        Err(error) => println!("line {}: {}", error.line, error.reason),
+    match title_of("open 補測試") {
+        Ok(title) => println!("標題是 {title}"),
+        Err(reason) => println!("第 1 行：{reason}"),
     }
-    assert_eq!(validate("open|補上測試\ndone|整理筆記").unwrap(), 2);
-    assert_eq!(validate("open 補上測試").unwrap_err().reason, "missing separator");
-    assert_eq!(validate("open|  ").unwrap_err().reason, "empty title");
 }
 ```
 
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20title_of%28line%3A%20%26str%29%20-%3E%20Result%3C%26str%2C%20%26str%3E%20%7B%0A%20%20%20%20match%20line.split_once%28%27%7C%27%29%20%7B%0A%20%20%20%20%20%20%20%20Some%28%28_%2C%20title%29%29%20%3D%3E%20Ok%28title.trim%28%29%29%2C%0A%20%20%20%20%20%20%20%20None%20%3D%3E%20Err%28%22%E5%B0%91%E4%BA%86%E5%88%86%E9%9A%94%E7%AC%A6%E8%99%9F%22%29%2C%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20match%20title_of%28%22open%20%E8%A3%9C%E6%B8%AC%E8%A9%A6%22%29%20%7B%0A%20%20%20%20%20%20%20%20Ok%28title%29%20%3D%3E%20println%21%28%22%E6%A8%99%E9%A1%8C%E6%98%AF%20%7Btitle%7D%22%29%2C%0A%20%20%20%20%20%20%20%20Err%28reason%29%20%3D%3E%20println%21%28%22%E7%AC%AC%201%20%E8%A1%8C%EF%BC%9A%7Breason%7D%22%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+
 ```text
-line 3: unknown status
+第 1 行：少了分隔符號
 ```
 
-`ok_or_else` 將 `Some` 轉成 `Ok`，在 `None` 時執行 closure 建立 `ParseError`。`?` 接著拆開 `Ok`，或讓**目前的函式**提早回傳錯誤。這裡兩層用同一個錯誤型別，行號一路保留下來。不同層用不同錯誤型別時，可以用 `From` 做轉換，或用 `map_err` 加上路徑等資訊。 [The Rust Book｜Recoverable Errors with Result](https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html)
+`Result<T, E>` 的兩個位置依序是成功值的型別、錯誤值的型別。這次兩個位置剛好都是 `&str`，用名字區分就很清楚：`Ok(title)` 裝標題，`Err(reason)` 裝原因。`Some((_, title))` 略過前半段的狀態，只取標題。`title_of` 找得到問題的原因，呼叫它的地方才知道這是第幾行。
 
-## 2. 改一行，驗證錯誤和成功都走得通
+## 3. 先手寫提早回傳，再把它縮成問號
 
-1. 把 `main` 的 `later` 改成 `done`。重跑得到 `valid tasks: 2`。
-2. 改成 `later`，再把 `enumerate()` 移到過濾空白行之後，例如先串上 `.filter(|line| !line.trim().is_empty())`。重跑會誤報第 2 行，因為序號改成從過濾後的資料算。改回原順序，才能保留檔案行號。
+現在要多檢查「標題不能空白」。下面是完整程式，可以直接跑。
 
-這裡 `main` 直接印結果，方便驗證 parser。成品讓 binary 處理輸入，用 stderr 印路徑和錯誤，並用非零 exit code 回報給外部程式。
+```rust
+fn title_of(line: &str) -> Result<&str, &str> {
+    let parts = line.split_once('|').ok_or("少了分隔符號");
+    let (_, title) = match parts {
+        Ok(pair) => pair,
+        Err(reason) => return Err(reason),
+    };
+    let title = title.trim();
+    if title.is_empty() {
+        return Err("標題是空的");
+    }
+    Ok(title)
+}
 
-[上一篇 · 用 struct、enum 和 Option 表達待辦](../rust-fundamentals-08-modeling/) · [系列目錄](../../series/rust-fundamentals/) · [下一篇 · 從 Display 到 Trait Bound](../rust-fundamentals-10-traits/)
+fn main() {
+    for line in ["open|補測試", "open|  ", "open 補測試"] {
+        match title_of(line) {
+            Ok(title) => println!("OK {title}"),
+            Err(reason) => println!("ERR {reason}"),
+        }
+    }
+}
+```
+
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20title_of%28line%3A%20%26str%29%20-%3E%20Result%3C%26str%2C%20%26str%3E%20%7B%0A%20%20%20%20let%20parts%20%3D%20line.split_once%28%27%7C%27%29.ok_or%28%22%E5%B0%91%E4%BA%86%E5%88%86%E9%9A%94%E7%AC%A6%E8%99%9F%22%29%3B%0A%20%20%20%20let%20%28_%2C%20title%29%20%3D%20match%20parts%20%7B%0A%20%20%20%20%20%20%20%20Ok%28pair%29%20%3D%3E%20pair%2C%0A%20%20%20%20%20%20%20%20Err%28reason%29%20%3D%3E%20return%20Err%28reason%29%2C%0A%20%20%20%20%7D%3B%0A%20%20%20%20let%20title%20%3D%20title.trim%28%29%3B%0A%20%20%20%20if%20title.is_empty%28%29%20%7B%0A%20%20%20%20%20%20%20%20return%20Err%28%22%E6%A8%99%E9%A1%8C%E6%98%AF%E7%A9%BA%E7%9A%84%22%29%3B%0A%20%20%20%20%7D%0A%20%20%20%20Ok%28title%29%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20for%20line%20in%20%5B%22open%7C%E8%A3%9C%E6%B8%AC%E8%A9%A6%22%2C%20%22open%7C%20%20%22%2C%20%22open%20%E8%A3%9C%E6%B8%AC%E8%A9%A6%22%5D%20%7B%0A%20%20%20%20%20%20%20%20match%20title_of%28line%29%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20Ok%28title%29%20%3D%3E%20println%21%28%22OK%20%7Btitle%7D%22%29%2C%0A%20%20%20%20%20%20%20%20%20%20%20%20Err%28reason%29%20%3D%3E%20println%21%28%22ERR%20%7Breason%7D%22%29%2C%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%7D%0A)
+
+```text
+OK 補測試
+ERR 標題是空的
+ERR 少了分隔符號
+```
+
+`ok_or("少了分隔符號")` 把 `Some(pair)` 變成 `Ok(pair)`，把 `None` 變成寫著原因的 `Err`。`return` 會立刻離開當前函式。這裡 `match parts` 的工作只有兩件：成功就拿到那一對值，失敗就把錯誤交回去。
+
+**只改這一處。** 從 `let (_, title) = match parts {` 到對應的 `};`，整段換成 `let (_, title) = parts?;`。再按 Run，三行輸出應完全相同。以後看到 `?`，就先把它讀回剛才那兩個分支。
+
+[系列目錄](../../series/rust-fundamentals/) · [下一篇 · 讓自己的型別能用 {} 印出來](../rust-fundamentals-10-traits/)

@@ -1,6 +1,6 @@
 ---
-title: "[Guide] Rust 深入淺出｜Borrowing 怎麼同時保留資料與修改權"
-description: "重現 E0502，觀察共享借用的最後一次使用如何影響 push_str。"
+title: "[Guide] Rust 深入淺出｜函式只想讀標題，參數前面為什麼加 &？"
+description: "將同一個呼叫從傳入 String 改成借用 &str，再用 &mut String 改動呼叫端的原始文字。"
 pubDate: 2026-12-07
 category: "Programming & Algorithms"
 series: rust-fundamentals
@@ -8,57 +8,73 @@ seriesOrder: 6
 tags: ["Rust","Ownership"]
 draft: false
 references:
-  - title: "The Rust Book｜References and Borrowing"
+  - title: "References and Borrowing"
     url: "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html"
 ---
 
-手上有一個 `String`。先讀出幾筆，再附加一筆。讀取函式接 `&str`，附加函式接 `&mut String`。兩個呼叫都使用同一份資料，compiler 要檢查它們的有效範圍有沒有重疊。
+要寫一個 `show` 函式，先印出標題，再回到 `main` 印一次。上篇的 move 也會發生在傳參數的那一刻。先試這段：
 
-## 1. 先看借用衝突發生在哪
-
-把範例貼到練習專案的 `src/main.rs`，執行 `cargo check --offline`。預期得到 `E0502`。
-
-```rust title="src/main.rs"
-fn main() {
-    let mut input = String::from("open|補上測試");
-    let first = &input[..];
-    input.push_str("\ndone|整理筆記");
-    println!("{first}");
-}
-```
-
-`first` 指向 `input` 裡的文字。`push_str` 需要 `&mut self`，容量不夠時可能重新配置 buffer。後面的 `println!` 還要讀 `first`，所以 `push_str` 所在的位置已經有一個有效的共享借用，不能再獨佔借用同一份資料。
-
-## 2. 在最後一次讀取後再更新
-
-```rust title="src/main.rs"
-fn row_count(input: &str) -> usize {
-    input.lines().count()
-}
-
-fn append_task(input: &mut String) {
-    input.push_str("\ndone|整理筆記");
+```rust
+fn show(title: String) {
+    println!("{title}");
 }
 
 fn main() {
-    let mut input = String::from("open|補上測試");
-    let first = &input[..];
-    println!("before={}", row_count(first));
-
-    append_task(&mut input);
-    println!("after={}", row_count(&input));
+    let title = String::from("補上測試");
+    show(title);
+    println!("{title}");
 }
 ```
 
-執行 `cargo run --offline`，應看到以下結果。
+[在 Rust Playground 執行（觀察 E0382）](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20show%28title%3A%20String%29%20%7B%0A%20%20%20%20println%21%28%22%7Btitle%7D%22%29%3B%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20title%20%3D%20String%3A%3Afrom%28%22%E8%A3%9C%E4%B8%8A%E6%B8%AC%E8%A9%A6%22%29%3B%0A%20%20%20%20show%28title%29%3B%0A%20%20%20%20println%21%28%22%7Btitle%7D%22%29%3B%0A%7D%0A)
+
+`show(title)` 把外層的 `String` 交給參數 `title: String`。兩個函式裡的名字剛好相同，各自都是自己的區域變數。`show` 結束後，`main` 想再使用交出去的值，於是得到 `E0382`。
+
+## 1. 改兩個位置，讓 show 只借來看
+
+```rust
+fn show(title: &str) {
+    println!("{title}");
+}
+
+fn main() {
+    let title = String::from("補上測試");
+    show(&title);
+    println!("{title}");
+}
+```
+
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20show%28title%3A%20%26str%29%20%7B%0A%20%20%20%20println%21%28%22%7Btitle%7D%22%29%3B%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20title%20%3D%20String%3A%3Afrom%28%22%E8%A3%9C%E4%B8%8A%E6%B8%AC%E8%A9%A6%22%29%3B%0A%20%20%20%20show%28%26title%29%3B%0A%20%20%20%20println%21%28%22%7Btitle%7D%22%29%3B%0A%7D%0A)
 
 ```text
-before=1
-after=2
+補上測試
+補上測試
 ```
 
-`row_count` 回傳 `usize`，結果沒有借用文字。`first` 在呼叫 `append_task` 之前用完，後續就能把 `input` 獨佔借出，更新後再重新讀取。
+`title: &str` 是**參數的型別**，承諾這裡只透過它讀一段文字。`show(&title)` 裡的 `&` 是**呼叫時的動作**，向現成的值取一個參考。Rust 可以將借來的 `String` 轉為 `show` 需要的 `&str`。原來的文字仍由 `main` 持有。
 
-把 `println!("{first}");` 加到 `append_task` 後方，確認 `E0502` 回來。雖然變數 `first` 的 scope 沒改，最後一次使用往後移了，借用也就重新與修改重疊。 [The Rust Book｜References and Borrowing](https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html)
+## 2. 允許函式改動原本的字串
 
-[上一篇 · Ownership 從 E0382 看出誰持有資料](../rust-fundamentals-05-ownership/) · [系列目錄](../../series/rust-fundamentals/) · [下一篇 · Lifetime 怎麼決定函式能回傳哪個參考](../rust-fundamentals-07-lifetimes/)
+```rust
+fn finish(title: &mut String) {
+    title.push_str(" ✓");
+}
+
+fn main() {
+    let mut title = String::from("補上測試");
+    finish(&mut title);
+    println!("{title}");
+}
+```
+
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20finish%28title%3A%20%26mut%20String%29%20%7B%0A%20%20%20%20title.push_str%28%22%20%E2%9C%93%22%29%3B%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20mut%20title%20%3D%20String%3A%3Afrom%28%22%E8%A3%9C%E4%B8%8A%E6%B8%AC%E8%A9%A6%22%29%3B%0A%20%20%20%20finish%28%26mut%20title%29%3B%0A%20%20%20%20println%21%28%22%7Btitle%7D%22%29%3B%0A%7D%0A)
+
+```text
+補上測試 ✓
+```
+
+從外向內讀有三個位置。`let mut title` 允許擁有者改值。`&mut title` 是這一次把修改權借出去。`title: &mut String` 告訴 `finish` 它收到的是能修改原字串的參考。回到 `main` 再印時，看得到剛加的勾。
+
+**做個會失敗的實驗。** 在 `finish(&mut title);` 上一行加入 `let before = &title;`，下一行加入 `println!("{before}");`。跑一次會收到 `E0502`。程式打算在修改後還用先前借出的讀取參考，兩段借用重疊了。把 `println!("{before}");` 移到 `finish` 之前再跑，會先看到原標題，再看到打勾的標題。
+
+[系列目錄](../../series/rust-fundamentals/) · [下一篇 · 回傳 &str 時，那段文字能用到什麼時候？](../rust-fundamentals-07-lifetimes/)

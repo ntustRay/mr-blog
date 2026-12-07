@@ -1,6 +1,6 @@
 ---
-title: "[Guide] Rust 深入淺出｜從一份待辦清單認識 Rust"
-description: "看懂 taskscan 的輸入、篩選、全檔統計與錯誤契約，再選擇試跑成品或從空資料夾開始。"
+title: "[Guide] Rust 深入淺出｜先讀懂三行 Rust，讓螢幕印出一件待辦"
+description: "在瀏覽器執行第一支 Rust 程式。看懂 fn、main、括號、大括號、驚嘆號和分號，再自己加上第二行輸出。"
 pubDate: 2026-12-07
 category: "Programming & Algorithms"
 series: rust-fundamentals
@@ -8,52 +8,48 @@ seriesOrder: 1
 tags: ["Rust","CLI","Cargo"]
 draft: false
 references:
-  - title: "Rust 1.85 與 Rust 2024"
-    url: "https://blog.rust-lang.org/2025/02/20/Rust-1.85.0/"
-  - title: "Rust 安裝指南"
-    url: "https://rust-lang.org/tools/install/"
+  - title: "Hello, World!"
+    url: "https://doc.rust-lang.org/book/ch01-02-hello-world.html"
 ---
 
-丟三行待辦清單給 CLI，它要列出兩筆未完成的事。第二行若打成 `later`，就指出第 2 行有錯，讓呼叫端收到失敗的 exit code。這個需求夠小，可以一路寫完，也會碰到 Rust 的核心問題。誰持有讀進來的文字？標題能借用其中一段嗎？哪一層決定錯誤訊息和 exit code？
+先讓螢幕印出「補上測試」。這個練習只需要瀏覽器。點下面的「在 Rust Playground 執行」，程式碼會出現在編輯器裡；按上方的 **Run**，到輸出區找那四個字。
 
-## 先看成品的輸入和輸出
-
-檔案每行用第一個 `|` 隔開狀態與標題。
-
-```text title="fixtures/tasks.txt"
-open|補上測試
-done|整理筆記
-open|驗證 CLI
+```rust
+fn main() {
+    println!("補上測試");
+}
 ```
 
-[下載 taskscan 程式與測資](../../downloads/rust-taskscan.zip)，解壓後需要 Rust 1.85 以上及對應的系統 linker。這個專案用 Rust 2024 Edition 和標準函式庫，toolchain 準備好後可以離線跑。
-
-```sh
-cd taskscan
-cargo run --offline --locked --quiet -- fixtures/tasks.txt open
-```
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=fn%20main%28%29%20%7B%0A%20%20%20%20println%21%28%22%E8%A3%9C%E4%B8%8A%E6%B8%AC%E8%A9%A6%22%29%3B%0A%7D%0A)
 
 ```text
-open | 補上測試
-open | 驗證 CLI
-Total: 3, open: 2, done: 1
+補上測試
 ```
 
-| 操作 | CLI 行為 |
+## 第一行要怎麼念？
+
+把 `fn main() {` 念成「定義一個叫 main 的函式，從這裡開始寫它要做的事」。函式就是一段有名字、可以執行的程式。如果你寫過 JavaScript，可以先把 `fn` 對到 `function`。Rust 執行這支程式時會從 `main` 開始。
+
+| 眼睛看到 | 這裡怎麼讀 |
 | --- | --- |
-| 傳入 `open` 或 `done` | 只列出符合的資料，摘要仍統計全檔 |
-| 行內有額外的 `\|` | 保留在標題裡 |
-| 空白行 | 跳過，發現錯誤仍使用原始行號 |
-| 不能讀檔、UTF-8 無效、狀態或標題填錯 | stderr 印出原因，exit code `1` |
-| 沒傳路徑、篩選值錯誤或多傳參數 | 印出用法或無效參數，exit code `2` |
-| 空檔案 | 正常印出零筆統計 |
+| `fn` | 接下來要定義函式 |
+| `main` | 函式的名字。這支程式從這個名字找到入口 |
+| `()` | 圓括號裡放函式接收的參數。這裡留空，所以沒有參數 |
+| `{` 和最後一行的 `}` | 兩個大括號夾住這個函式的內容 |
 
-## 從同一份文字走到兩種結果
+## 第二行真的印了哪些字？
 
-![CLI 讀入檔案，由 parser 驗證文字。成功時篩選及統計，失敗時印路徑與行號。](../../assets/rust-fundamentals/cli-flow.webp)
+在 `println!("補上測試");` 裡，雙引號標出文字的頭尾。`println!` 會把引號裡的文字印出來，然後換行。名字後的 `!` 告訴 Rust 這裡用的是 macro；目前只要認得 `println!` 這個寫法就能繼續。括號包住要交給它的東西，末尾的 `;` 讓這一行成為一個獨立敘述。畫面上只會出現 `補上測試`。
 
-先做一個接文字、回傳結果的 parser，再讓 CLI 負責讀檔和印訊息。Rust 多了一個值得看清楚的選擇。`Task` 可以把標題複製成自己的 `String`，也可以用 `&str` 指向原本的檔案內容。後者讓每筆標題省下一次複製，但整份檔案內容要保留到最後一筆借出的 `Task` 用完。
+**現在自己加一行。** 在最後的 `}` 上方按 Enter，輸入 `println!("整理筆記");`，再按 Run。先猜兩筆待辦會出現在同一行，還是分成兩行。
 
-後續先用一個獨立的 Cargo project 重做小範例，再把 parser、資料模型、錯誤和測試組回成品。有 TypeScript 或其他程式語言經驗就能開始。
+```text
+補上測試
+整理筆記
+```
 
-[系列目錄](../../series/rust-fundamentals/) · [下一篇 · 用 Cargo 建立並執行第一支程式](../rust-fundamentals-02-cargo/)
+若輸出區是一段紅字，先對照新加的那一行。程式裡的括號、引號和分號都要輸入半形字元；雙引號裡的中文可以照常寫。
+
+整個系列最後會把這兩筆待辦改成從文字檔讀取，做出一支能列出未完成項目的 `taskscan`。你現在已經做完其中最小的一步，讓 Rust 照順序把兩件事印出來。
+
+[系列目錄](../../series/rust-fundamentals/) · [下一篇 · 把程式放進自己的電腦，用 let 替文字取名字](../rust-fundamentals-02-cargo/)

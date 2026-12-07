@@ -1,6 +1,6 @@
 ---
-title: "[Guide] Rust 深入淺出｜用 struct、enum 和 Option 表達待辦"
-description: "把兩種狀態轉為 enum，讓找不到未完成待辦時有清楚的回傳值。"
+title: "[Guide] Rust 深入淺出｜把一件待辦寫成型別，讀懂 enum、struct 和 match"
+description: "先用 enum 表達兩種狀態，再把狀態和標題放進 struct，最後用 Option 處理沒看過的輸入。"
 pubDate: 2026-12-07
 category: "Programming & Algorithms"
 series: rust-fundamentals
@@ -8,74 +8,85 @@ seriesOrder: 8
 tags: ["Rust","Type System"]
 draft: false
 references:
-  - title: "The Rust Book｜Enums 與 Option"
-    url: "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html"
+  - title: "Defining and Instantiating Structs"
+    url: "https://doc.rust-lang.org/book/ch05-01-defining-structs.html"
+  - title: "The match Control Flow Construct"
+    url: "https://doc.rust-lang.org/book/ch06-02-match.html"
 ---
 
-檔案裡的 `open` 和 `done` 先以文字進來。轉成 `Status` 後，程式內就能用兩個 variant 表達有效狀態。找第一筆未完成待辦時，沒有找到也可以用一個型別回報。
+一件待辦有「狀態」和「標題」。狀態只允許兩個值，標題卻可以是任何文字。先把這兩個規則分別寫進 Rust。
 
-## 1. 把欄位變成資料模型
+## 1. 用 enum 列出狀態，用 struct 把欄位組成一筆
 
-把這段放進練習專案的 `src/main.rs`，執行 `cargo run --offline`。
-
-```rust title="src/main.rs"
-#[derive(Debug, PartialEq, Eq)]
+```rust
 enum Status {
     Open,
     Done,
 }
 
-impl Status {
-    fn from_token(token: &str) -> Option<Self> {
-        match token {
-            "open" => Some(Self::Open),
-            "done" => Some(Self::Done),
-            _ => None,
-        }
-    }
-}
-
-struct Task<'a> {
+struct Task {
     status: Status,
-    title: &'a str,
-}
-
-fn first_open_title<'a>(tasks: &[Task<'a>]) -> Option<&'a str> {
-    for task in tasks {
-        if task.status == Status::Open {
-            return Some(task.title);
-        }
-    }
-    None
+    title: String,
 }
 
 fn main() {
-    let title = String::from("補上測試");
-    let tasks = [Task { status: Status::Open, title: &title }];
-    match first_open_title(&tasks) {
-        Some(title) => println!("Next: {title}"),
-        None => println!("No open tasks"),
-    }
+    let task = Task {
+        status: Status::Open,
+        title: String::from("補上測試"),
+    };
 
-    assert_eq!(Status::from_token("done"), Some(Status::Done));
-    assert_eq!(Status::from_token("later"), None);
-    assert_eq!(first_open_title(&[]), None);
+    match task.status {
+        Status::Open => println!("待辦：{}", task.title),
+        Status::Done => println!("完成：{}", task.title),
+    }
 }
 ```
 
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=enum%20Status%20%7B%0A%20%20%20%20Open%2C%0A%20%20%20%20Done%2C%0A%7D%0A%0Astruct%20Task%20%7B%0A%20%20%20%20status%3A%20Status%2C%0A%20%20%20%20title%3A%20String%2C%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20let%20task%20%3D%20Task%20%7B%0A%20%20%20%20%20%20%20%20status%3A%20Status%3A%3AOpen%2C%0A%20%20%20%20%20%20%20%20title%3A%20String%3A%3Afrom%28%22%E8%A3%9C%E4%B8%8A%E6%B8%AC%E8%A9%A6%22%29%2C%0A%20%20%20%20%7D%3B%0A%0A%20%20%20%20match%20task.status%20%7B%0A%20%20%20%20%20%20%20%20Status%3A%3AOpen%20%3D%3E%20println%21%28%22%E5%BE%85%E8%BE%A6%EF%BC%9A%7B%7D%22%2C%20task.title%29%2C%0A%20%20%20%20%20%20%20%20Status%3A%3ADone%20%3D%3E%20println%21%28%22%E5%AE%8C%E6%88%90%EF%BC%9A%7B%7D%22%2C%20task.title%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+
 ```text
-Next: 補上測試
+待辦：補上測試
 ```
 
-`struct` 把狀態和標題裝進同一筆資料。`enum` 限制狀態只有兩個 variant。`Task<'a>` 的標題借自外部文字，`first_open_title` 回傳的是那段文字，因此沿用標題的 `'a`。`Task` 的 slice 只需要在搜尋期間保持有效。
+`enum Status` 宣告型別的名字，大括號內的 `Open`、`Done` 是可選的成員。`Status::Open` 就是從 `Status` 裡選 `Open`。`struct Task` 宣告一筆資料有哪些欄位。注意冒號出現了兩次：
 
-## 2. 比較兩個 None
+| 位置 | 讀法 |
+| --- | --- |
+| 宣告裡的 `title: String` | title 這個欄位要放什麼型別 |
+| 建立資料時的 `title: String::from("補上測試")` | 這一筆的 title 實際放什麼值 |
+| `task.title` | 從這一筆資料讀出 title 欄位 |
 
-| API | `None` 的意思 | 下一層該做什麼 |
-| --- | --- | --- |
-| `first_open_title(&tasks)` | 沒有未完成待辦 | 正常顯示 `No open tasks` |
-| `Status::from_token("later")` | 沒有對應的有效狀態 | Parser 加上行號，回傳格式錯誤 |
+`match task.status` 逐一比對狀態。每一個 `=>` 左邊是要比對的樣子，右邊是符合時執行的程式。`println!("待辦：{}", task.title)` 的 `{}` 留一個位置，逗號後面的值填進去。把建立待辦時的 `Status::Open` 改成 `Status::Done`，驗收畫面應變成 `完成：補上測試`。如果看到某個成員暫時沒用到的 warning，程式仍可執行。
 
-把 `tasks` 裡的 `Status::Open` 改成 `Status::Done`，重跑後應看到 `No open tasks`。`match` 要涵蓋 `Some` 和 `None`。只想處理其中一種時，也能用 `if let Some(title) = first_open_title(&tasks)`。 [The Rust Book｜Enums 與 Option](https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html)
+## 2. 使用者輸入了第三種拼法怎麼辦？
 
-[上一篇 · Lifetime 怎麼決定函式能回傳哪個參考](../rust-fundamentals-07-lifetimes/) · [系列目錄](../../series/rust-fundamentals/) · [下一篇 · 用 Result 和 ? 把壞資料的行號留下來](../rust-fundamentals-09-errors/)
+```rust
+enum Status { Open, Done }
+
+fn read_status(word: &str) -> Option<Status> {
+    match word {
+        "open" => Some(Status::Open),
+        "done" => Some(Status::Done),
+        _ => None,
+    }
+}
+
+fn main() {
+    match read_status("later") {
+        Some(_) => println!("認得這個狀態"),
+        None => println!("請輸入 open 或 done"),
+    }
+}
+```
+
+[在 Rust Playground 執行](https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=enum%20Status%20%7B%20Open%2C%20Done%20%7D%0A%0Afn%20read_status%28word%3A%20%26str%29%20-%3E%20Option%3CStatus%3E%20%7B%0A%20%20%20%20match%20word%20%7B%0A%20%20%20%20%20%20%20%20%22open%22%20%3D%3E%20Some%28Status%3A%3AOpen%29%2C%0A%20%20%20%20%20%20%20%20%22done%22%20%3D%3E%20Some%28Status%3A%3ADone%29%2C%0A%20%20%20%20%20%20%20%20_%20%3D%3E%20None%2C%0A%20%20%20%20%7D%0A%7D%0A%0Afn%20main%28%29%20%7B%0A%20%20%20%20match%20read_status%28%22later%22%29%20%7B%0A%20%20%20%20%20%20%20%20Some%28_%29%20%3D%3E%20println%21%28%22%E8%AA%8D%E5%BE%97%E9%80%99%E5%80%8B%E7%8B%80%E6%85%8B%22%29%2C%0A%20%20%20%20%20%20%20%20None%20%3D%3E%20println%21%28%22%E8%AB%8B%E8%BC%B8%E5%85%A5%20open%20%E6%88%96%20done%22%29%2C%0A%20%20%20%20%7D%0A%7D%0A)
+
+```text
+請輸入 open 或 done
+```
+
+`Option<Status>` 念成「可能有一個 Status」。尖括號裡的型別說明有值時裝什麼；`Some(...)` 裝著值，`None` 表示沒有。單獨的 `_` 在比對時代表任何值；寫在最後就接住前面都沒配到的情況。`Some(_)` 則表示「只需要知道有值，這次用不到裡面裝的狀態」。
+
+試著傳入 `"done"` 和 `"DONE"`。前者進入 `Some`，後者進入 `None`，因為這裡寫的是完全比對。
+
+[系列目錄](../../series/rust-fundamentals/) · [下一篇 · 從 open|補測試 取出標題，失敗時用 Result 說原因](../rust-fundamentals-09-errors/)

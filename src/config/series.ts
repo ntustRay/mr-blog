@@ -59,10 +59,10 @@ export const seriesDefinitions = [
   {
     id: 'rust-fundamentals',
     title: 'Rust 深入淺出',
-    description: '用 Rust 從零做出 taskscan。讀取中文待辦、追出錯誤行號、篩選狀態，最後透過測試驗證 CLI。',
+    description: '第一次讀 Rust，從三行能跑的程式學起。改一行、看輸出，最後替待辦 CLI 加入自己的規則。',
     total: 13,
-    intro: '從 Cargo 開始，用同一份待辦資料練習 ownership、borrowing、lifetime、錯誤處理與 iterator，最後組成一支可執行的 CLI。',
-    chapters: ['系列介紹', 'Cargo', '型別與控制流程', 'String 與 UTF-8', 'Ownership', 'Borrowing', 'Lifetime', '資料模型', '錯誤處理', 'Traits', 'Iterator', '模組、CLI 與測試', '總結與延伸練習'],
+    intro: '第一篇可直接在瀏覽器練習。從 fn、let、括號和分號開始，跟著每章的短程式預測輸出，再用相同的語法讀懂 taskscan。',
+    chapters: ['第一支程式', 'Cargo 與 let', '計數與函式', 'String 與 &str', '移交 String', '借用與修改', '參考的有效期間', '狀態與資料模型', '解析與錯誤', '方法與 Display', '篩選與 Iterator', '拆檔與測試', '成品與延伸練習'],
     previewImage: {
       src: 'images/rust-fundamentals.webp',
       width: 1200,
