@@ -1,69 +1,49 @@
-name: Verify desktop windows and collect lesson screenshots
+name: Check course exercises and capture CPU profiles
 on:
   push:
     branches: [verify/rust-course-labs-20261207]
 permissions:
   contents: read
 jobs:
-  screenshots:
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [native, shell]
+  profile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: examples/rust-data
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: flamegraph
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxkbcommon-x11-0 libgl1-mesa-dri libegl-mesa0 libglx-mesa0 libxcb-render0 libxcb-shape0 libxcb-xfixes0 xvfb xauth mesa-utils wmctrl xdotool openbox imagemagick x11-utils fonts-noto-cjk tesseract-ocr
-      - if: matrix.app == 'native'
-        run: cargo build --manifest-path examples/rust-desktop/native/Cargo.toml --examples --bins
-      - if: matrix.app == 'shell'
-        working-directory: examples/rust-desktop/shell
-        run: npm install && npm run tauri build -- --debug --no-bundle
-      - name: Capture visible window
-        run: |
-          mkdir -p /tmp/captures
-          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe WEBKIT_DISABLE_DMABUF_RENDERER=1 GDK_BACKEND=x11 XDG_SESSION_TYPE=x11
-          unset WAYLAND_DISPLAY
-          xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +extension RANDR +render -noreset" dbus-run-session -- bash -c '
-            openbox >/tmp/openbox.log 2>&1 &
-            sleep 1
-            glxinfo -B
-            capture() {
-              bin="$1"; name="$2"
-              "$bin" >"/tmp/$name.log" 2>&1 &
-              app=$!
-              w=""
-              for i in {1..40}; do
-                if ! kill -0 "$app"; then cat "/tmp/$name.log"; return 1; fi
-                w=$(wmctrl -lp | awk -v wanted="$app" "\$3 == wanted {print \$1;exit}")
-                if test -n "$w"; then break; fi
-                sleep 0.5
-              done
-              wmctrl -lpG
-              cat "/tmp/$name.log"
-              test -n "$w" || return 1
-              wmctrl -ia "$w"
-              sleep 1
-              if test "$name" = button; then xdotool mousemove --window "$w" 26 16 click --repeat 3 1; fi
-              if test "$name" = tauri; then xdotool key Tab Tab Return; fi
-              sleep 1
-              timeout 12 import -window "$w" "/tmp/captures/$name.webp" || return 1
-              tesseract "/tmp/captures/$name.webp" stdout || true
-              kill -9 "$app" || true
-              sleep 1
-            }
-            if test "${{ matrix.app }}" = native; then
-              capture examples/rust-desktop/native/target/debug/examples/button button || exit 1
-              capture examples/rust-desktop/native/target/debug/queue-native egui || exit 1
-            else
-              capture examples/rust-desktop/shell/src-tauri/target/debug/queue-shell tauri || exit 1
-            fi
-          '
+          sudo apt-get install -y linux-tools-generic
+          perf_bin=$(find -L /usr/lib/linux-tools /usr/lib -path '*linux-tools*' -type f -name perf | sort -V | tail -1)
+          echo "perf=$perf_bin"
+          test -x "$perf_bin"
+          cargo build --release
+          python3 generate.py 1000000 profile.csv
+          PERF="$perf_bin" cargo flamegraph --root --no-inline -o batch.svg --bin log-count -- batch profile.csv
+          PERF="$perf_bin" cargo flamegraph --root --no-inline -o reuse.svg --bin log-count -- reuse profile.csv
+          /usr/bin/time -v target/release/log-count batch profile.csv
+          /usr/bin/time -v target/release/log-count reuse profile.csv
+          mkdir -p /tmp/cpu
+          cp batch.svg reuse.svg /tmp/cpu/
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "screens-${{ matrix.app }}", path: /tmp/captures/ }
+        with:
+          name: course-cpu-profiles
+          path: /tmp/cpu/
+  retire-superseded-window-check:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Stop the obsolete desktop rehearsal if it is still running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          meta=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/47739033154" --jq '[.head_sha,.head_branch,.status] | join(" ")')
+          if [ "$meta" = "3fe8a25a1ff1784315e03135d95e6bd6a4e5fdb4 verify/rust-course-labs-20261207 in_progress" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/47739033154/cancel"
+          fi
