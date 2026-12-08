@@ -16,7 +16,7 @@
   "dependencies": {
     "micro-cues": "https://codeload.github.com/ntustRay/micro-cues/tar.gz/6d575eb84a3906937a28043d9d2769fafa519b00",
     "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.5",
+    "@astrojs/sitemap": "^3.7.7",
     "astro": "^7.4.12"
   },
   "devDependencies": {
