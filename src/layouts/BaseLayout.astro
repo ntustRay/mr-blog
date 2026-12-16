@@ -186,38 +186,43 @@ const serializedStructuredData = JSON.stringify([
     <title>{pageTitle}</title>
     {import.meta.env.PROD && (
       <script is:inline>
-        (() => {
-          const page = document.querySelector('link[rel="canonical"]');
-          const base = '/mr-blog/';
-          if (!page || location.origin !== 'https://ntustray.github.io' ||
-              !location.pathname.startsWith(base) || navigator.doNotTrack === '1' ||
-              navigator.globalPrivacyControl || window['ga-disable-G-2YEXBE8Q9Z']) return;
-
-          // GA can attach the original URL to automatic events.
-          const referrer = document.referrer ? new URL(document.referrer) : null;
-          if (location.search || location.hash || referrer?.search || referrer?.hash) return;
-
-          const canonical = new URL(page.href);
-          if (canonical.origin !== location.origin || canonical.pathname !== location.pathname) return;
+        document.addEventListener('DOMContentLoaded', () => {
           const measurementId = 'G-2YEXBE8Q9Z';
-          window.dataLayer = window.dataLayer || [];
-          function gtag() { window.dataLayer.push(arguments); }
-          gtag('js', new Date());
-          gtag('config', measurementId, {
-            page_location: canonical.origin + canonical.pathname,
-            page_referrer: referrer?.origin ?? '',
-            page_title: document.title,
-            cookie_path: base,
-            cookie_prefix: 'mr_blog',
-            allow_google_signals: false,
-            allow_ad_personalization_signals: false,
+          const base = '/mr-blog/';
+          const consent = document.createElement('script');
+          consent.src = base + 'mr-consent-0.1.3.js';
+          consent.onload = () => window.MRConsent.mountSite('mr-blog', measurementId, () => {
+            const page = document.querySelector('link[rel="canonical"]');
+            if (!page || location.origin !== 'https://ntustray.github.io' ||
+                !location.pathname.startsWith(base) || navigator.doNotTrack === '1' ||
+                navigator.globalPrivacyControl || window['ga-disable-G-2YEXBE8Q9Z']) return;
+
+            // GA can attach the original URL to automatic events.
+            const referrer = document.referrer ? new URL(document.referrer) : null;
+            if (location.search || location.hash || referrer?.search || referrer?.hash) return;
+
+            const canonical = new URL(page.href);
+            if (canonical.origin !== location.origin || canonical.pathname !== location.pathname) return;
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { window.dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', measurementId, {
+              page_location: canonical.origin + canonical.pathname,
+              page_referrer: referrer?.origin ?? '',
+              page_title: document.title,
+              cookie_path: base,
+              cookie_prefix: 'mr_blog',
+              allow_google_signals: false,
+              allow_ad_personalization_signals: false,
+            });
+            const tag = document.createElement('script');
+            tag.async = true;
+            tag.referrerPolicy = 'no-referrer';
+            tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+            document.head.append(tag);
           });
-          const tag = document.createElement('script');
-          tag.async = true;
-          tag.referrerPolicy = 'no-referrer';
-          tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
-          document.head.append(tag);
-        })();
+          document.head.append(consent);
+        }, { once: true });
       </script>
     )}
   </head>
