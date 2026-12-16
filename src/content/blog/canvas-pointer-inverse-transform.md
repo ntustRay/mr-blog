@@ -68,7 +68,7 @@ draft: false
 1. **從畫面回到 bitmap。** 根據 [CSSOM View](https://drafts.csswg.org/cssom-view/)，`clientX` 和 `rect.left` 都以 viewport 為基準。兩者相減後，乘上 `800 / 400`，就從 160 回到 320。這一步已經用了實際寬度比，再乘 `devicePixelRatio` 會多算一次。
 2. **從 bitmap 回到圖表。** x 要算 `(320 / 2 - 40) / 2 = 60`。程式用 [反矩陣](https://drafts.csswg.org/geometry/) 一次還原兩個軸。平移和縮放的順序改了，重新取得繪圖矩陣就能跟著更新，不必另外維護一套手算公式。
 
-[電子簽名板](/mr-blog/posts/mrcoding-2020-05-29-2800/)的觸控範例換算到 bitmap 就可以落筆，因為當時沒有另外變換畫筆座標。這張圖多了一層需求，還要用點擊位置回查資料。
+[電子簽名板](../mrcoding-2020-05-29-2800/)的觸控範例換算到 bitmap 就可以落筆，因為當時沒有另外變換畫筆座標。這張圖多了一層需求，還要用點擊位置回查資料。
 
 ## 3. 改一次寬度，再故意讀錯矩陣
 
