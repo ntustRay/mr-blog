@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "micro-cues": "0.1.5",
-    "@astrojs/rss": "^4.0.19",
+    "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.5",
     "astro": "^7.5.1"
   },
