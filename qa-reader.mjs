@@ -36,6 +36,8 @@ for (let [width,height] of [[1440,960],[390,844]]){
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   }
   await page.goto(base);
+  const reject = page.getByRole('button',{name:'拒絕分析'});
+  if (await reject.isVisible()) await reject.click();
   await snap('home');
   await page.locator('.mast-tools [data-reader-open=search]').click();
   await page.locator('.mr-results a').first().waitFor();
@@ -49,6 +51,7 @@ for (let [width,height] of [[1440,960],[390,844]]){
   await link.click();
   await page.waitForURL('**/posts/**');
   await page.locator('.reader-actions [data-save]').waitFor();
+  if(await reject.isVisible()) await reject.click();
   await snap('article');
   await page.locator('.reader-actions [data-save]').click();
   await page.reload();
@@ -59,6 +62,11 @@ for (let [width,height] of [[1440,960],[390,844]]){
   if(coding && await page.locator('.mr-answer').count())await page.locator('.mr-answer summary').click();
   await page.locator('.mr-next').evaluate(e=>e.scrollIntoView({behavior:'instant'}));
   await snap('related');
+  if (coding) {
+    await page.goto(base+'posts/claude-code-mcp-events-ci/');
+    await page.locator('.prose pre').first().evaluate(e=>e.scrollIntoView({behavior:'instant',block:'center'}));
+    await snap('code');
+  }
   await page.goto(base);
   await page.locator('.mr-weekly').evaluate(e=>e.scrollIntoView({behavior:'instant',block:'center'}));
   await snap('weekly');

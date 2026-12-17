@@ -80,3 +80,9 @@ html:has(#mr-menu[open]) { overflow: hidden; }
 .mr-share { position: relative; }
 .mr-share [role=status]:not(:empty) { position:absolute; top:100%; right:0; width:max-content; max-width:200px; z-index:2; padding:8px 12px; background:var(--surface); color:var(--text-strong); border:1px solid var(--line); border-radius:6px; }
 @media print { .mr-answer > * { display:block; } }
+
+.mr-trending b { flex: none; white-space: nowrap; }
+.mr-trending span { min-width: 0; }
+.mr-results a { text-decoration: none; }
+#mr-menu input { line-height: 1.5; }
+#mr-menu .mr-line:first-child { position: sticky; top: -1px; background: var(--surface); z-index: 1; }

@@ -196,7 +196,9 @@ const structuredData = {
     if (fold.children.length > 1) {
       answer.after(fold);
       const reveal = () => {
-        const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        let id = location.hash.slice(1);
+        try { id = decodeURIComponent(id); } catch { return; }
+        const target = document.getElementById(id);
         if (target && fold.contains(target)) {
           fold.open = true;
           target.scrollIntoView();

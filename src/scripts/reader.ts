@@ -99,6 +99,12 @@ async function openMenu(section: string) {
     showResults();
   } catch { status.textContent = '文章索引暫時無法載入，請重新開啟或使用全文搜尋。'; }
 }
+modal.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.isComposing) {
+    event.preventDefault();
+    modal.close();
+  }
+});
 input.addEventListener('input', showResults);
 clear.onclick = () => { recent = []; write('recent', []); showResults(); input.focus(); };
 document.querySelectorAll<HTMLElement>('[data-reader-open]').forEach(trigger => {
