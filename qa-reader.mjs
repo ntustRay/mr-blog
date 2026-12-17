@@ -70,6 +70,7 @@ for (let [width,height] of [[1440,960],[390,844]]){
   await page.goto(base);
   await page.locator('.mr-weekly').evaluate(e=>e.scrollIntoView({behavior:'instant',block:'center'}));
   await snap('weekly');
+  assert(await page.locator('.foot-inner').evaluate(e=>e.getBoundingClientRect().bottom <= innerHeight-65));
   assert.equal(errors.length,0);
   await page.close();
 }
