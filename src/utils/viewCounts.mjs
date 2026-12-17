@@ -8,7 +8,7 @@ export function normalizeViewPath(pathname) {
   return `${path.replace(/(?:\/index\.html|\/+)$/u, '')}/`;
 }
 
-/** @typedef {{ sitePath: string, updatedAt: string, totalViews: number, pageViews: Record<string, number> }} ViewSnapshot */
+/** @typedef {{ sitePath: string, updatedAt: string, totalViews: number, weekStart?: { monday: string, pageViews: Record<string, number> }, pageViews: Record<string, number> }} ViewSnapshot */
 
 /** @returns {ViewSnapshot | null} */
 function readViewSnapshot() {
@@ -26,7 +26,7 @@ function readViewSnapshot() {
   }
 }
 
-const viewSnapshot = readViewSnapshot();
+export const viewSnapshot = readViewSnapshot();
 
 /** @param {string} basePath */
 export function getViewSnapshot(basePath) {

@@ -1,9 +1,8 @@
-<div class="copy-link">
-  <button class="mc-button" type="button" data-copy-link>
-    <span aria-hidden="true">↗</span>
-    <span data-copy-label>複製文章連結</span>
+<div class="mr-share">
+  <button class="mr-icon" type="button" data-copy-link title="複製文章連結" aria-label="複製文章連結">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9H5v12h14V9h-4M12 15V2m-4 4 4-4 4 4"/></svg>
   </button>
-  <span class="mc-status copy-link__status" data-copy-status aria-live="polite"></span>
+  <span data-copy-status role="status"></span>
 </div>
 
 <script>
@@ -11,7 +10,6 @@
 
   for (const button of buttons) {
     button.addEventListener('click', async () => {
-      const label = button.querySelector<HTMLElement>('[data-copy-label]');
       const status = button.parentElement?.querySelector<HTMLElement>(
         '[data-copy-status]',
       );
@@ -19,15 +17,12 @@
       try {
         await navigator.clipboard.writeText(window.location.href);
 
-        if (label) label.textContent = '已複製';
         if (status) status.textContent = '文章連結已複製到剪貼簿。';
       } catch {
-        if (label) label.textContent = '複製失敗';
         if (status) status.textContent = '請從瀏覽器網址列手動複製連結。';
       }
 
       window.setTimeout(() => {
-        if (label) label.textContent = '複製文章連結';
         if (status) status.textContent = '';
       }, 2400);
     });
