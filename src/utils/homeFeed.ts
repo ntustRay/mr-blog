@@ -14,6 +14,7 @@ export async function getHomeFeed() {
     .map(({ id, data }) => ({
       id,
       type: getContentType(data.title),
+      interview: id.startsWith('interview-') || data.tags.some(tag => tag.toLowerCase() === 'interview'),
       title: getDisplayTitle(data.title),
       category: data.category,
       date: data.pubDate.toISOString().slice(0, 10),

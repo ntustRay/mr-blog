@@ -1,0 +1,7 @@
+---
+interface Props { id: string; title: string }
+const { id, title } = Astro.props;
+---
+<button type="button" class="mr-icon" data-save={id} data-title={title} aria-pressed="false" aria-label={'收藏：' + title} title="收藏文章" hidden>
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+</button>

@@ -1,0 +1,29 @@
+---
+import { normalizeViewPath, viewSnapshot } from '../utils/viewCounts.mjs';
+interface Props { posts: {id: string; title: string}[] }
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const snapshot = viewSnapshot?.sitePath === base ? viewSnapshot : null;
+const baseline = snapshot?.weekStart;
+const posts = Astro.props.posts;
+function rank(weekly: boolean) {
+  return posts.map(post => {
+    const path = normalizeViewPath(base + 'posts/' + post.id + '/');
+    const count = (snapshot?.pageViews[path] ?? 0) - (weekly ? baseline?.pageViews[path] ?? 0 : 0);
+    return { post, count };
+  }).filter(row => row.count > 0).sort((a,b) => b.count - a.count).slice(0,3);
+}
+const weekly = baseline && snapshot && Date.now() - Date.parse(snapshot.updatedAt) < 36 * 3600000 ? rank(true) : [];
+const popular = weekly.length ? weekly : rank(false);
+const picks = popular.length ? popular.map(row => row.post) : posts.slice(0,3);
+---
+<section class="mr-trending">
+  <div class="mr-line">
+    <h2><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 17l7-7 4 4 7-9m-6 0h6v6"/></svg>
+      {weekly.length ? '本週熱門' : popular.length ? '累計熱門' : '近期文章'}
+    </h2>
+    <small>{weekly.length ? '本週新增瀏覽' : popular.length ? '依瀏覽量' : '依日期'}</small>
+  </div>
+  {picks.map((post, i) => (
+    <a href={base + 'posts/' + post.id + '/'}><b>0{i+1}</b><span>{post.title}</span></a>
+  ))}
+</section>

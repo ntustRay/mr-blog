@@ -1,6 +1,8 @@
 ---
 import 'micro-cues/ui.css';
 import '../styles/global.css';
+import '../styles/reader-v3.css';
+import ReaderMenu from '../components/ReaderMenu.astro';
 import { siteConfig } from '../config/site';
 import BlogSwitcher from '../components/BlogSwitcher.astro';
 import ViewCount from '../components/ViewCount.astro';
@@ -243,12 +245,7 @@ const serializedStructuredData = JSON.stringify([
           ))}
         </nav>
         <div class="mast-tools">
-          <a class="mast-search" href={`${base}search/`} aria-label="搜尋文章" aria-keyshortcuts="/">
-            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" />
-            </svg>
-            <span>Search</span><kbd>/</kbd>
-          </a>
+          <ReaderMenu />
           <div class="desktop-switch"><BlogSwitcher /></div>
           <details class="mobile-menu">
             <summary aria-label="主要選單">
@@ -283,7 +280,10 @@ const serializedStructuredData = JSON.stringify([
         </div>
         <nav aria-label="頁尾導覽">
           <a href={authorURL}>About</a>
-          <a href={`${base}series/`}>Series</a>
+          <a href={base + 'categories/'}>Topics</a>
+          <a href={base + 'series/'}>Series</a>
+          <button type="button" hidden data-reader-open="recent">最近閱讀</button>
+          <button type="button" hidden data-reader-open="saved">我的收藏</button>
           <a href={`${base}privacy/`}>Privacy</a>
           <a href={`${base}contact/`}>Contact</a>
           <a href={`${base}rss.xml`}>RSS</a>
@@ -300,18 +300,6 @@ const serializedStructuredData = JSON.stringify([
     if (event.key === 'Escape' && menu?.open) {
       menu.open = false;
       menu.querySelector('summary')?.focus();
-    }
-    if (event.key !== '/' || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
-    const editing = event.composedPath().some((element) =>
-      element instanceof HTMLElement && (element.isContentEditable || element.matches('input, textarea, select, [role="textbox"]'))
-    );
-    const searchLink = document.querySelector<HTMLAnchorElement>('.mast-search');
-    if (editing || !searchLink) return;
-    event.preventDefault();
-    if (searchLink.pathname === location.pathname) {
-      document.querySelector<HTMLElement>('pagefind-input')?.focus();
-    } else {
-      location.assign(searchLink.href);
     }
   });
   document.addEventListener('click', (event) => {
@@ -340,7 +328,7 @@ const serializedStructuredData = JSON.stringify([
   .mast-search:hover { border-color: var(--muted); }
   .mast-search kbd { border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; color: var(--muted); font: 11px/1.12 var(--font-mono); }
   .mobile-menu { display: none; }
-  .mast-footer { padding: 28px 0; border-top: 1px solid var(--line); color: var(--muted); }
+  .mast-footer { padding: 28px 0 calc(76px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); color: var(--muted); }
   .foot-inner, .foot-meta, .mast-footer nav { display: flex; align-items: center; flex-wrap: wrap; }
   .foot-inner { gap: 12px 25px; }
   .foot-brand { font-size: 1rem; letter-spacing: -.04em; }

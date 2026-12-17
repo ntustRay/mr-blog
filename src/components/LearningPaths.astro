@@ -1,0 +1,37 @@
+---
+interface Props { posts: {id: string; title: string}[] }
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const all = new Map(Astro.props.posts.map(p => [p.id, p]));
+const paths = [
+  ['Data Visualization', '圖表與資料視覺化', ['canvas-pointer-inverse-transform','javascript-sum-precise-chart-chunks','vitest-beta-shrink-chart-viewport','interview-react-activity-external-store']],
+  ['Frontend', '前端效能與測試', ['interview-resource-timing-transfer-size','pixel-workbench-screenshot-redaction-png','framecheck-cli-screenshot-tolerances']],
+  ['Full-Stack', '從上傳到自動驗證', ['interview-s3-multipart-sha256','claude-code-mcp-events-ci','framecheck-cli-screenshot-tolerances']],
+] as const;
+---
+<section class="mr-paths">
+  <div class="mr-line"><h2>學習路線</h2><button type="button" hidden>展開全部</button></div>
+  {paths.map(([label, description, selection]) => {
+    const ids = selection.filter(id => all.has(id));
+    return ids.length > 0 && <details>
+      <summary>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+        <span>{label}<small>{description} · {ids.length} 篇</small></span>
+      </summary>
+      <ol>{ids.map(id => <li><a href={base + 'posts/' + id + '/'}>{all.get(id)?.title}</a></li>)}</ol>
+    </details>;
+  })}
+</section>
+<script>
+  const paths = document.querySelector('.mr-paths');
+  if (paths) {
+    const button = paths.querySelector('button')!;
+    const groups = [...paths.querySelectorAll('details')];
+    const expanded = () => groups.every(group => group.open);
+    button.hidden = false;
+    button.onclick = () => {
+      const open = !expanded();
+      groups.forEach(group => group.open = open);
+    };
+    groups.forEach(group => group.ontoggle = () => button.textContent = expanded() ? '收合全部' : '展開全部');
+  }
+</script>

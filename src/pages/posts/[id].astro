@@ -1,6 +1,7 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
-import CategoryLink from '../../components/CategoryLink.astro';
+import Bookmark from '../../components/Bookmark.astro';
+import { minutes } from '../../utils/reading';
 import CodeCopyEnhancer from '../../components/CodeCopyEnhancer.astro';
 import TableScrollEnhancer from '../../components/TableScrollEnhancer.astro';
 import HeadingAnchorEnhancer from '../../components/HeadingAnchorEnhancer.astro';
@@ -122,29 +123,31 @@ const structuredData = {
   modifiedTime={(post.data.updatedDate ?? post.data.pubDate).toISOString()}
   wide
 >
-  <article class="article reader-page" data-pagefind-body>
+  <article class="article reader-page" data-reading-id={post.id} data-pagefind-body>
     <div class="article-intro">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
-        <a href={base}>Posts</a>
-        <span aria-hidden="true">/</span>
-        <a href={`${base}categories/${getCategorySlug(post.data.category)}/`}>{post.data.category}</a>
+        <a href={base}>← 回首頁</a>
       </nav>
       <header class="article-header">
         <div class="reader-dateline">
-          {typePrefix && <span class="reader-type">{typePrefix.trim()}</span>}
+          <a class="reader-type" href={base + 'categories/' + getCategorySlug(post.data.category) + '/'}>{post.data.category}</a>
           <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+          <span>約 {minutes(post)} 分鐘</span>
+          <div class="reader-actions" data-pagefind-ignore>
+            <CopyLink />
+            <Bookmark id={post.id} title={headline} />
+          </div>
         </div>
         <h1 tabindex="-1">{headline}</h1>
         <p class="article-description">{post.data.description}</p>
         <div class="post-meta">
           <a href={`${base}${siteConfig.author.profilePath}`} rel="author">{siteConfig.author.name}</a>
-          <CategoryLink category={post.data.category} />
+          {typePrefix && <span>{typePrefix.trim()}</span>}
           {post.data.updatedDate && (
             <span>Updated <time datetime={post.data.updatedDate.toISOString()}>{formatDate(post.data.updatedDate)}</time></span>
           )}
           <TagList tags={post.data.tags} />
           <ViewCount scope="page" />
-          <CopyLink />
         </div>
       </header>
     </div>
@@ -152,7 +155,7 @@ const structuredData = {
       {seriesNavigation && <SeriesNavigation navigation={seriesNavigation} />}
       <TableOfContents headings={headings} collapsible />
 
-      <div class="prose">
+      <div class="prose" data-interview={post.id.startsWith('interview-') || post.data.tags.some(tag => tag.toLowerCase() === 'interview') ? 'yes' : undefined}>
         <Content />
       </div>
 
@@ -176,3 +179,33 @@ const structuredData = {
     <ReadingTools />
   </article>
 </BaseLayout>
+
+<script>
+  // Keep headings and their anchors in place for the table of contents.
+  const prose = document.querySelector('[data-interview="yes"]');
+  const answer = [...(prose?.querySelectorAll('h2') ?? [])].find(h => /示範回答/.test(h.textContent ?? ''));
+  if (answer) {
+    const fold = document.createElement('details');
+    fold.className = 'mr-answer';
+    const label = document.createElement('summary');
+    label.textContent = '查看示範回答與評析';
+    fold.append(label);
+    while (answer.nextElementSibling && !answer.nextElementSibling.matches('h2')) {
+      fold.append(answer.nextElementSibling);
+    }
+    if (fold.children.length > 1) {
+      answer.after(fold);
+      const reveal = () => {
+        let id = location.hash.slice(1);
+        try { id = decodeURIComponent(id); } catch { return; }
+        const target = document.getElementById(id);
+        if (target && fold.contains(target)) {
+          fold.open = true;
+          target.scrollIntoView();
+        }
+      };
+      if (location.hash) reveal();
+      window.addEventListener('hashchange', reveal);
+    }
+  }
+</script>

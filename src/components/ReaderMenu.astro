@@ -1,0 +1,24 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<a class="mr-icon" href={base + 'search/'} data-reader-open="search" aria-label="搜尋文章" title="搜尋文章 (/)" aria-keyshortcuts="/">
+  <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+</a>
+<button type="button" class="mr-icon" data-reader-open="saved" title="我的收藏" aria-label="我的收藏" hidden>
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+</button>
+<dialog id="mr-menu" data-base={base} aria-labelledby="mr-heading" data-pagefind-ignore>
+  <div class="mr-line"><h2 id="mr-heading">搜尋文章</h2>
+    <form method="dialog"><button class="mr-icon" aria-label="關閉" type="submit">×</button></form>
+  </div>
+  <input type="search" aria-label="搜尋標題、分類或標籤" placeholder="搜尋標題、分類或標籤" autocomplete="off" />
+  <div class="mr-note" role="status"></div>
+  <div class="mr-results"></div>
+  <div class="mr-line mr-more">
+    <a href={base+'search/'}>全文搜尋 →</a>
+    <button type="button" hidden>清除最近閱讀</button>
+  </div>
+</dialog>
+<script>
+  import '../scripts/reader';
+</script>

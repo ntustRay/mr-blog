@@ -1,0 +1,32 @@
+---
+import { siteConfig } from '../config/site';
+const coding = siteConfig.blogId === 'technical';
+const feed = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'weekly.xml';
+---
+<section class="mr-weekly" aria-label="每週 RSS 訂閱">
+  <div>
+    <h2>{coding ? '每週工程筆記' : '每週財金摘要'}</h2>
+    <p>{coding ? '每週整理實作教學、工具新知與面試題。' : '每週回顧台灣與國際市場，整理上週日報。'}</p>
+  </div>
+  <div>
+    <div class="mr-feed-controls">
+      <a href={feed}>訂閱週報 RSS ↗</a>
+      <button type="button" hidden>複製訂閱網址</button>
+    </div>
+    <small aria-live="polite">將週報網址貼到你的 RSS 閱讀器。</small>
+  </div>
+</section>
+<script>
+  const weekly = document.querySelector('.mr-weekly');
+  if (weekly) {
+    const button = weekly.querySelector('button')!;
+    const url = weekly.querySelector('a')!.href;
+    button.hidden = false;
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        weekly.querySelector('small')!.textContent = '已複製，請貼到 RSS 閱讀器新增訂閱。';
+      } catch { window.prompt('複製週報網址', url); }
+    };
+  }
+</script>

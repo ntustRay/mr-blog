@@ -1,26 +1,25 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { getDisplayTitle } from '../utils/contentType';
+import { minutes } from '../utils/reading';
+import Bookmark from './Bookmark.astro';
 
-interface Props {
-  posts: CollectionEntry<'blog'>[];
-}
-
+interface Props { posts: CollectionEntry<'blog'>[] }
 const { posts } = Astro.props;
-const base = import.meta.env.BASE_URL.endsWith('/')
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
-
 {posts.length > 0 && (
-  <section class="related-posts" aria-labelledby="related-posts-heading">
-    <h2 id="related-posts-heading">Related Posts</h2>
-    <div class="related-post-grid">
-      {posts.map((post) => (
-        <a class="related-post-card" href={`${base}posts/${post.id}/`}>
-          <span>{post.data.category}</span>
-          <strong>{post.data.title}</strong>
+  <section class="related-posts mr-next" aria-labelledby="related-posts-heading" data-pagefind-ignore>
+    <h2 id="related-posts-heading">接著讀</h2>
+    {posts.map(post => (
+      <div class="mr-suggestion">
+        <a href={base + 'posts/' + post.id + '/'}>
+          <small><b>{post.data.category}</b> · 約 {minutes(post)} 分鐘</small>
+          <strong>{getDisplayTitle(post.data.title)}</strong>
+          <p>{post.data.description}</p>
         </a>
-      ))}
-    </div>
+        <Bookmark id={post.id} title={getDisplayTitle(post.data.title)} />
+      </div>
+    ))}
   </section>
 )}

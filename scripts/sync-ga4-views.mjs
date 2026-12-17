@@ -1,6 +1,6 @@
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { normalizeViewPath, viewSnapshotPath } from '../src/utils/viewCounts.mjs';
+import { normalizeViewPath, viewSnapshot, viewSnapshotPath } from '../src/utils/viewCounts.mjs';
 
 const propertyId = process.env.GA4_PROPERTY_ID;
 const accessToken = process.env.GA4_ACCESS_TOKEN;
@@ -93,6 +93,19 @@ for (const row of rows) {
 }
 
 const snapshot = { sitePath, updatedAt: new Date().toISOString(), totalViews, pageViews: Object.fromEntries(pageViews) };
+// Compare cumulative GA4 snapshots at the Taiwan week boundary. Never
+// substitute lifetime traffic for a week when the baseline is absent.
+const local = new Date(Date.parse(snapshot.updatedAt) + 8 * 3600000);
+const monday = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()
+  - (local.getUTCDay() + 6) % 7) - 8 * 3600000;
+const week = new Date(monday).toISOString();
+if (viewSnapshot?.sitePath === sitePath) {
+  const age = monday - Date.parse(viewSnapshot.updatedAt);
+  if (viewSnapshot.weekStart?.monday === week) snapshot.weekStart = viewSnapshot.weekStart;
+  else if (age > 0 && age <= 36 * 3600000) {
+    snapshot.weekStart = { monday: week, pageViews: viewSnapshot.pageViews };
+  }
+}
 const temporaryPath = `${viewSnapshotPath}.tmp`;
 await mkdir(dirname(viewSnapshotPath), { recursive: true });
 await writeFile(temporaryPath, `${JSON.stringify(snapshot)}\n`);

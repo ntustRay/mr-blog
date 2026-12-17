@@ -1,4 +1,7 @@
 ---
+import Trending from '../components/Trending.astro';
+import Weekly from '../components/Weekly.astro';
+import LearningPaths from '../components/LearningPaths.astro';
 import { siteConfig } from '../config/site';
 import { categories } from '../config/taxonomy';
 import { getSeriesDefinition } from '../config/series';
@@ -28,10 +31,10 @@ const topicPaths: Record<string, string> = {
     <section id="latest-posts" aria-labelledby="posts-heading" data-feed-url={base + 'home-feed.json'}
       data-post-base={base + 'posts/'} data-page-size={pageSize}>
       <div class="coding-feed-head">
-        <h1 id="posts-heading" lang="en">Latest posts</h1>
+        <h1 id="posts-heading">最新文章</h1>
         <div class="coding-filters" role="group" aria-label="依文章類型篩選" hidden>
-          {['全部', 'News', 'Guide', 'Review', 'Insight'].map((type, i) => (
-            <button class="mc-button" type="button" data-filter={i ? type : ''} aria-pressed={i === 0}>{type}</button>
+          {[['','全部'],['Guide','教學'],['News','新知'],['interview','面試']].map(([type, label], i) => (
+            <button class="mc-button" type="button" data-filter={type} aria-pressed={i === 0}>{label}</button>
           ))}
         </div>
       </div>
@@ -66,6 +69,8 @@ const topicPaths: Record<string, string> = {
       </div>
     </section>
     <aside class="coding-home-side" aria-labelledby="topics-title">
+      <Trending posts={posts} />
+      <LearningPaths posts={posts} />
       <h2 id="topics-title" lang="en">Topics</h2>
       <nav class="coding-topics" aria-label="文章主題">
         {categories.filter((topic) => topic.primary).map(({ name }) => (
@@ -83,6 +88,7 @@ const topicPaths: Record<string, string> = {
       </nav>
     </aside>
   </div>
+  <Weekly />
 </BaseLayout>
 
 <script>
@@ -133,7 +139,7 @@ const topicPaths: Record<string, string> = {
           if (!response.ok) throw new Error(String(response.status));
           posts = await response.json() as HomePost[];
         }
-        const matches = type ? posts.filter((post) => post.type === type) : posts;
+        const matches = type ? posts.filter((post) => type === 'interview' ? post.interview : post.type === type) : posts;
         const offset = append ? feed.children.length : 0;
         const cards = matches.slice(offset, offset + pageSize).map(createCard);
         if (append) feed.append(...cards);
