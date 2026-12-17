@@ -1,11 +1,11 @@
-name: Reader preview
+name: Verify public blog pages
 on:
   push:
     branches: [qa/reader-v3-20261218]
 permissions:
   contents: read
 jobs:
-  preview:
+  smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -15,18 +15,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - run: npm run check:taxonomy
-      - run: npm run build > /tmp/build.log 2>&1 || (tail -80 /tmp/build.log; exit 1)
-      - run: npm run check:seo
-        continue-on-error: true
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
-          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          sudo apt-get -o Acquire::Retries=1 install -y --no-install-recommends fonts-noto-cjk || (sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk)
+          cd "$RUNNER_TEMP"
+          npm install --no-fund --no-audit --ignore-scripts playwright-core@1.56.1 sharp@0.35.5
+          cp "$GITHUB_WORKSPACE/qa-reader.mjs" .
           node qa-reader.mjs
       - uses: actions/upload-artifact@v7
-        if: always()
         with:
-          name: reader-screens
-          path: captures/*.webp
+          name: MR-Blogs-Screenshots
+          path: ${{ runner.temp }}/MR-Blogs-Screenshots.html
+          if-no-files-found: error
